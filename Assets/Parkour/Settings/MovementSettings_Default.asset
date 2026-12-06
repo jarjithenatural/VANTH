@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b71b760ac152ae458c3f4a5e813cba9, type: 3}
+  m_Name: MovementSettings_Default
+  m_EditorClassIdentifier: Assembly-CSharp::Parkour.Player.MovementSettings
+  tickRate: 100
+  radius: 0.4
+  standingHeight: 1.8
+  crouchHeight: 1
+  standingEyeHeight: 1.62
+  crouchEyeHeight: 0.85
+  runSpeed: 9
+  groundAcceleration: 14
+  friction: 5
+  stopSpeed: 2.5
+  crouchSpeed: 3.5
+  airAcceleration: 20
+  airSpeedCap: 1
+  gravity: 20
+  maxVelocity: 90
+  jumpHeight: 1.25
+  jumpBufferTime: 0.08
+  coyoteTime: 0.08
+  autoBhop: 0
+  addJumpToUpwardVelocity: 1
+  jumpGroundLockout: 0.1
+  maxWalkableAngle: 45
+  groundSnapDistance: 0.35
+  groundLeaveSpeed: 4
+  overbounce: 1
+  rampBugFix: 1
+  rampBugMinSpeed: 6
+  rampBugKeepRatio: 0.7
+  slideStartSpeed: 7
+  slideStopSpeed: 3
+  slideFriction: 0.3
+  slideBoost: 3
+  slideBoostCooldown: 1.5
+  slideSteerAcceleration: 6
+  slideGravityScale: 1
+  crouchJumpLiftsFeet: 1

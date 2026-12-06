@@ -1,0 +1,280 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Parkour.Player
+{
+    public struct GroundInfo
+    {
+        public bool hit;         // something below within the probe distance
+        public bool walkable;    // flat enough to stand on
+        public Vector3 normal;
+        public float distance;   // gap between feet and surface
+        public Collider collider;
+    }
+
+    public struct MoveResult
+    {
+        public bool hitSteepSurface;   // touched a surf-able slope (too steep to walk, not a wall)
+        public Vector3 steepNormal;
+        public bool hitWall;
+        public bool hitCeiling;
+        public float floorImpactSpeed; // speed into walkable ground before it was clipped (for landing feedback)
+    }
+
+    /// <summary>
+    /// Moves a capsule through the world with collide-and-slide (Quake/Source style).
+    /// Knows NOTHING about running, jumping or sliding — it only answers
+    /// "where can this capsule go, and what did it touch?".
+    /// Position convention: "feet" = bottom of the capsule.
+    /// </summary>
+    [RequireComponent(typeof(CapsuleCollider))]
+    public class PlayerMotor : MonoBehaviour
+    {
+        [Tooltip("Layers the player collides with.")]
+        public LayerMask collisionMask = ~0;
+        [Tooltip("Gap kept between the capsule and geometry. Too small = snagging; too large = visible floating.")]
+        public float skinWidth = 0.015f;
+        [Tooltip("Re-sample the exact triangle normal at each contact. Reduces snagging on mesh seams (the classic 'ramp bug').")]
+        public bool refineNormals = true;
+
+        const int MaxBumps = 5;
+        const int MaxDepenetrationIterations = 4;
+
+        CapsuleCollider capsule;
+        readonly RaycastHit[] hits = new RaycastHit[32];
+        readonly Collider[] overlaps = new Collider[32];
+        readonly List<Vector3> planes = new List<Vector3>(MaxBumps);
+
+        public float Radius => Capsule.radius;
+        public float Height => Capsule.height;
+
+        CapsuleCollider Capsule
+        {
+            get
+            {
+                if (capsule == null) capsule = GetComponent<CapsuleCollider>();
+                return capsule;
+            }
+        }
+
+        void Awake()
+        {
+            Capsule.direction = 1; // Y axis
+        }
+
+        /// <summary>Resizes the collider. Feet stay at the transform origin.</summary>
+        public void SetShape(float radius, float height)
+        {
+            var c = Capsule;
+            c.direction = 1;
+            c.radius = radius;
+            c.height = Mathf.Max(height, radius * 2f);
+            c.center = new Vector3(0f, c.height * 0.5f, 0f);
+        }
+
+        void CapsulePoints(Vector3 feet, float height, float radius, out Vector3 p1, out Vector3 p2)
+        {
+            p1 = feet + Vector3.up * radius;
+            p2 = feet + Vector3.up * (Mathf.Max(height, 2f * radius) - radius);
+        }
+
+        /// <summary>Casts the current capsule. Ignores our own collider, triggers and already-overlapping colliders.</summary>
+        public bool Sweep(Vector3 feet, Vector3 dir, float distance, out RaycastHit closest)
+        {
+            var c = Capsule;
+            CapsulePoints(feet, c.height, c.radius, out var p1, out var p2);
+            int count = Physics.CapsuleCastNonAlloc(p1, p2, c.radius, dir, hits, distance, collisionMask, QueryTriggerInteraction.Ignore);
+
+            closest = default;
+            float best = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                var h = hits[i];
+                if (h.collider == c) continue;
+                if (h.distance <= 0f) continue; // initial overlap: depenetration handles these
+                if (h.distance < best)
+                {
+                    best = h.distance;
+                    closest = h;
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>Returns the true face normal at a contact when available.</summary>
+        Vector3 SurfaceNormal(in RaycastHit hit)
+        {
+            Vector3 n = hit.normal;
+            if (!refineNormals || hit.collider == null) return n;
+            var ray = new Ray(hit.point + n * 0.05f, -n);
+            if (hit.collider.Raycast(ray, out var rh, 0.1f) && Vector3.Dot(rh.normal, n) > 0.7f)
+                return rh.normal;
+            return n;
+        }
+
+        static Vector3 Clip(Vector3 v, Vector3 n, float overbounce)
+        {
+            float into = Vector3.Dot(v, n);
+            if (into < 0f) v -= n * (into * overbounce);
+            return v;
+        }
+
+        /// <summary>
+        /// Collide-and-slide. Moves the capsule by velocity*dt, sliding along anything it hits,
+        /// and removes the velocity that pointed into those surfaces.
+        /// </summary>
+        public Vector3 Move(Vector3 feet, ref Vector3 velocity, float dt, float walkableMinNormalY, float overbounce, ref MoveResult result)
+        {
+            planes.Clear();
+            Vector3 primal = velocity;
+            float timeLeft = dt;
+
+            for (int bump = 0; bump < MaxBumps && timeLeft > 0f; bump++)
+            {
+                Vector3 delta = velocity * timeLeft;
+                float dist = delta.magnitude;
+                if (dist < 1e-5f) break;
+                Vector3 dir = delta / dist;
+
+                if (!Sweep(feet, dir, dist + skinWidth, out var hit))
+                {
+                    feet += delta;
+                    break;
+                }
+
+                float travel = Mathf.Clamp(hit.distance - skinWidth, 0f, dist);
+                feet += dir * travel;
+                timeLeft *= 1f - travel / dist;
+
+                Vector3 n = SurfaceNormal(hit);
+                Classify(n, velocity, walkableMinNormalY, ref result);
+
+                // Remember this plane (skip near-duplicates so one surface hit twice isn't treated as a corner).
+                bool duplicate = false;
+                for (int i = 0; i < planes.Count; i++)
+                    if (Vector3.Dot(planes[i], n) > 0.999f) { duplicate = true; break; }
+                if (!duplicate) planes.Add(n);
+
+                velocity = Clip(velocity, n, overbounce);
+                if (Vector3.Dot(velocity, hit.normal) < 0f) velocity = Clip(velocity, hit.normal, 1f);
+
+                // If the new velocity pushes into an earlier plane we're in a crease: slide along it.
+                for (int i = 0; i < planes.Count; i++)
+                {
+                    if (planes[i] == n) continue;
+                    if (Vector3.Dot(velocity, planes[i]) >= -1e-4f) continue;
+
+                    Vector3 crease = Vector3.Cross(planes[i], n);
+                    if (planes.Count >= 3 || crease.sqrMagnitude < 1e-8f)
+                    {
+                        velocity = Vector3.zero;
+                    }
+                    else
+                    {
+                        crease.Normalize();
+                        velocity = crease * Vector3.Dot(crease, velocity);
+                    }
+                    break;
+                }
+
+                // Never let collisions reverse our direction (prevents corner jitter).
+                if (Vector3.Dot(velocity, primal) <= 0f)
+                {
+                    velocity = Vector3.zero;
+                    break;
+                }
+            }
+            return feet;
+        }
+
+        static void Classify(Vector3 n, Vector3 velocityBeforeClip, float walkableMinNormalY, ref MoveResult r)
+        {
+            if (n.y >= walkableMinNormalY)
+            {
+                r.floorImpactSpeed = Mathf.Max(r.floorImpactSpeed, -Vector3.Dot(velocityBeforeClip, n));
+            }
+            else if (n.y > 0.05f)
+            {
+                r.hitSteepSurface = true;
+                r.steepNormal = n;
+            }
+            else if (n.y < -0.05f)
+            {
+                r.hitCeiling = true;
+            }
+            else
+            {
+                r.hitWall = true;
+            }
+        }
+
+        /// <summary>Pushes the capsule out of anything it overlaps (after teleports, crouch changes, float error).</summary>
+        public Vector3 Depenetrate(Vector3 feet, ref Vector3 velocity)
+        {
+            var c = Capsule;
+            for (int iter = 0; iter < MaxDepenetrationIterations; iter++)
+            {
+                CapsulePoints(feet, c.height, c.radius, out var p1, out var p2);
+                int count = Physics.OverlapCapsuleNonAlloc(p1, p2, c.radius, overlaps, collisionMask, QueryTriggerInteraction.Ignore);
+                bool moved = false;
+                for (int i = 0; i < count; i++)
+                {
+                    var other = overlaps[i];
+                    if (other == c) continue;
+                    if (Physics.ComputePenetration(c, feet, Quaternion.identity,
+                            other, other.transform.position, other.transform.rotation,
+                            out var dir, out var depth))
+                    {
+                        feet += dir * (depth + 0.001f);
+                        float into = Vector3.Dot(velocity, dir);
+                        if (into < 0f) velocity -= dir * into;
+                        moved = true;
+                    }
+                }
+                if (!moved) break;
+            }
+            return feet;
+        }
+
+        /// <summary>True if a capsule of the given height fits at this position (used for standing up).</summary>
+        public bool CanFit(Vector3 feet, float height)
+        {
+            var c = Capsule;
+            float r = c.radius - skinWidth * 0.5f;
+            CapsulePoints(feet + Vector3.up * skinWidth, height - skinWidth, r, out var p1, out var p2);
+            int count = Physics.OverlapCapsuleNonAlloc(p1, p2, r, overlaps, collisionMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (overlaps[i] != c) return false;
+            return true;
+        }
+
+        /// <summary>Looks for ground below the feet.</summary>
+        public GroundInfo ProbeGround(Vector3 feet, float distance, float walkableMinNormalY)
+        {
+            const float lift = 0.05f;
+            var info = new GroundInfo { normal = Vector3.up };
+            if (!Sweep(feet + Vector3.up * lift, Vector3.down, distance + lift, out var hit))
+                return info;
+
+            info.hit = true;
+            info.distance = hit.distance - lift;
+            info.collider = hit.collider;
+
+            Vector3 n = SurfaceNormal(hit);
+            // Standing on a ledge edge: the rounded capsule gives a tilted contact normal.
+            // Check the face directly under the contact point instead.
+            if (n.y < walkableMinNormalY &&
+                hit.collider.Raycast(new Ray(hit.point + Vector3.up * 0.05f, Vector3.down), out var rh, 0.1f) &&
+                rh.normal.y >= walkableMinNormalY)
+            {
+                n = rh.normal;
+            }
+
+            info.normal = n;
+            info.walkable = n.y >= walkableMinNormalY;
+            return info;
+        }
+    }
+}
