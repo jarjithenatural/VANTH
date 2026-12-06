@@ -111,6 +111,113 @@ namespace Vanth.EditorTools
             else { t.Add(a); t.Add(c); t.Add(b); }
         }
 
+        /// <summary>
+        /// Box with chamfered (45°) edges and corners. Pivot = bottom centre. UVs are box-projected in metres,
+        /// so one material tiles at the same scale on every block. bevel &lt;= 0 gives a plain box.
+        /// The chamfers catch light along every edge, which reads as cast concrete instead of a greybox cube.
+        /// </summary>
+        public static Mesh BevelBox(string name, float sx, float sy, float sz, float bevel)
+        {
+            float hx = sx * 0.5f, hy = sy * 0.5f, hz = sz * 0.5f;
+            float b = Mathf.Clamp(bevel, 0f, Mathf.Min(hx, Mathf.Min(hy, hz)) * 0.45f);
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            Vector3 centre = new Vector3(0f, hy, 0f);
+
+            // Corner c (sign combo) yields three points: on its X face, Y face and Z face.
+            Vector3 PX(float x, float y, float z) => new Vector3(x * hx, y * (hy - b), z * (hz - b)) + centre;
+            Vector3 PY(float x, float y, float z) => new Vector3(x * (hx - b), y * hy, z * (hz - b)) + centre;
+            Vector3 PZ(float x, float y, float z) => new Vector3(x * (hx - b), y * (hy - b), z * hz) + centre;
+
+            void Poly(Vector3[] pts)
+            {
+                Vector3 c = Vector3.zero;
+                foreach (var p in pts) c += p;
+                c /= pts.Length;
+                Vector3 outward = c - centre;
+                Vector3 n = Vector3.Cross(pts[1] - pts[0], pts[2] - pts[0]);
+                if (n.sqrMagnitude < 1e-10f) return;
+                n.Normalize();
+                if (Vector3.Dot(n, outward) < 0f) n = -n;
+                // Box projection by dominant normal axis, in metres.
+                float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+                int start = verts.Count;
+                foreach (var p in pts)
+                {
+                    verts.Add(p);
+                    if (ay >= ax && ay >= az) uvs.Add(new Vector2(p.x, p.z));
+                    else if (ax >= az) uvs.Add(new Vector2(p.z, p.y));
+                    else uvs.Add(new Vector2(p.x, p.y));
+                }
+                for (int i = 1; i < pts.Length - 1; i++)
+                {
+                    Vector3 tn = Vector3.Cross(verts[start + i] - verts[start], verts[start + i + 1] - verts[start]);
+                    if (Vector3.Dot(tn, n) >= 0f) { tris.Add(start); tris.Add(start + i); tris.Add(start + i + 1); }
+                    else { tris.Add(start); tris.Add(start + i + 1); tris.Add(start + i); }
+                }
+            }
+
+            if (b <= 0.0001f)
+            {
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    Poly(new[] { PX(s, -1, -1), PX(s, 1, -1), PX(s, 1, 1), PX(s, -1, 1) });
+                    Poly(new[] { PY(-1, s, -1), PY(1, s, -1), PY(1, s, 1), PY(-1, s, 1) });
+                    Poly(new[] { PZ(-1, -1, s), PZ(1, -1, s), PZ(1, 1, s), PZ(-1, 1, s) });
+                }
+            }
+            else
+            {
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    // Main faces (inset).
+                    Poly(new[] { PX(s, -1, -1), PX(s, 1, -1), PX(s, 1, 1), PX(s, -1, 1) });
+                    Poly(new[] { PY(-1, s, -1), PY(1, s, -1), PY(1, s, 1), PY(-1, s, 1) });
+                    Poly(new[] { PZ(-1, -1, s), PZ(1, -1, s), PZ(1, 1, s), PZ(-1, 1, s) });
+                }
+                foreach (float s in new[] { -1f, 1f })
+                foreach (float t in new[] { -1f, 1f })
+                {
+                    // Edge chamfers: X-Y edges run along Z, X-Z along Y, Y-Z along X.
+                    Poly(new[] { PX(s, t, -1), PY(s, t, -1), PY(s, t, 1), PX(s, t, 1) });
+                    Poly(new[] { PX(s, -1, t), PZ(s, -1, t), PZ(s, 1, t), PX(s, 1, t) });
+                    Poly(new[] { PY(-1, s, t), PZ(-1, s, t), PZ(1, s, t), PY(1, s, t) });
+                }
+                foreach (float x in new[] { -1f, 1f })
+                foreach (float y in new[] { -1f, 1f })
+                foreach (float z in new[] { -1f, 1f })
+                    Poly(new[] { PX(x, y, z), PY(x, y, z), PZ(x, y, z) });
+            }
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Catmull-Rom smoothing: returns a dense path through every control point.</summary>
+        public static Vector3[] SmoothPath(Vector3[] pts, int subdivisions)
+        {
+            if (pts.Length < 3 || subdivisions < 2) return pts;
+            var outPts = new List<Vector3>();
+            for (int i = 0; i < pts.Length - 1; i++)
+            {
+                Vector3 p0 = pts[Mathf.Max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Mathf.Min(i + 2, pts.Length - 1)];
+                for (int k = 0; k < subdivisions; k++)
+                {
+                    float t = k / (float)subdivisions, t2 = t * t, t3 = t2 * t;
+                    outPts.Add(0.5f * (2f * p1 + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (-p0 + 3f * p1 - 3f * p2 + p3) * t3));
+                }
+            }
+            outPts.Add(pts[pts.Length - 1]);
+            return outPts.ToArray();
+        }
+
         /// <summary>Flat quad in XZ centred at the origin, UV 0..1.</summary>
         public static Mesh Quad(string name, float sizeX, float sizeZ, bool vertical)
         {

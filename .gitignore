@@ -54,3 +54,7 @@ Thumbs.db
 
 # Local Claude settings
 .claude/settings.local.json
+
+# Scratch debugging probes
+/AgentScripts/Probe*.cs
+/AgentScripts/SurfTrace.cs

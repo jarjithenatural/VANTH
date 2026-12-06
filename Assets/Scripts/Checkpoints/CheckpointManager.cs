@@ -24,6 +24,8 @@ namespace Vanth.Checkpoints
         [Header("Fall detection")]
         [Tooltip("Respawn when the player's feet go below this world height.")]
         public float fallHeight = 15f;
+        [Tooltip("Also respawn when the feet drop this far below the current checkpoint. 0 = off.")]
+        public float fallDepthBelowCheckpoint = 0f;
 
         [Header("Respawn")]
         public float fadeOutTime = 0.12f;
@@ -67,6 +69,8 @@ namespace Vanth.Checkpoints
             if (respawning) return;
             if (input != null && input.ConsumeRestart()) Respawn();
             else if (player.SimulatedPosition.y < fallHeight) Respawn();
+            else if (fallDepthBelowCheckpoint > 0f && Current != null
+                     && player.SimulatedPosition.y < Current.SpawnTransform.position.y - fallDepthBelowCheckpoint) Respawn();
         }
 
         void DetectCheckpoints(Vector3 from, Vector3 to)

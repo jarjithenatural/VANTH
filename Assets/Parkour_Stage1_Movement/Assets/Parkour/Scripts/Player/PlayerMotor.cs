@@ -114,6 +114,26 @@ namespace Parkour.Player
             return n;
         }
 
+        static readonly Vector3[] ProbeOffsets =
+        {
+            Vector3.zero, new Vector3(0.04f, 0f, 0f), new Vector3(-0.04f, 0f, 0f), new Vector3(0f, 0f, 0.04f), new Vector3(0f, 0f, -0.04f)
+        };
+
+        /// <summary>True if a walkable face of c lies directly under p (sampled at p and 4 cm around it). Otherwise steepFace = the face right under p.</summary>
+        static bool AnyWalkableFaceUnder(Collider c, Vector3 p, float walkableMinNormalY, out Vector3 steepFace)
+        {
+            bool anyHit = false;
+            steepFace = Vector3.up;
+            foreach (var o in ProbeOffsets)
+            {
+                if (!c.Raycast(new Ray(p + o + Vector3.up * 0.05f, Vector3.down), out var rh, 0.15f)) continue;
+                if (!anyHit) steepFace = rh.normal;
+                anyHit = true;
+                if (rh.normal.y >= walkableMinNormalY) return true;
+            }
+            return !anyHit; // nothing to sample: trust the contact normal
+        }
+
         static Vector3 Clip(Vector3 v, Vector3 n, float overbounce)
         {
             float into = Vector3.Dot(v, n);
@@ -270,6 +290,13 @@ namespace Parkour.Player
                 rh.normal.y >= walkableMinNormalY)
             {
                 n = rh.normal;
+            }
+            // Balanced on a sharp convex edge between two steep faces (the apex of a surf ridge):
+            // PhysX reports an edge-contact normal pointing up, which looks walkable although every
+            // face under it is steep. Only accept it if some real face right under the contact is walkable.
+            else if (n.y >= walkableMinNormalY && !AnyWalkableFaceUnder(hit.collider, hit.point, walkableMinNormalY, out var steepFace))
+            {
+                n = steepFace; // slide off onto the face (keeps surfing)
             }
 
             info.normal = n;

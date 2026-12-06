@@ -27,15 +27,17 @@ namespace Parkour.Player
         [Tooltip("Vertical FOV. 74 ≈ 106° horizontal at 16:9 (CS default).")]
         public float baseFov = 74f;
         [Tooltip("Extra FOV at high speed. 0 = off.")]
-        public float maxSpeedFovBoost = 6f;
-        public float fovBoostStartSpeed = 9f;
-        public float fovBoostFullSpeed = 30f;
+        public float maxSpeedFovBoost = 14f;
+        public float fovBoostStartSpeed = 13f;
+        public float fovBoostFullSpeed = 40f;
         public float fovSmoothing = 4f;
 
         [Header("Feedback")]
         public float eyeHeightSmoothing = 14f;
         [Tooltip("Camera roll when strafing (degrees). 0 = off.")]
         public float strafeRollDegrees = 0.6f;
+        [Tooltip("Camera roll while sliding (degrees). 0 = off.")]
+        public float slideRollDegrees = 2.5f;
         public float rollSmoothing = 8f;
         [Tooltip("Landing dip depth per m/s of impact.")]
         public float landingDipPerSpeed = 0.01f;
@@ -100,7 +102,7 @@ namespace Parkour.Player
             cameraPivot.localPosition = new Vector3(0f, currentEye + dipOffset, 0f);
 
             // Strafe roll
-            float targetRoll = -input.Move.x * strafeRollDegrees;
+            float targetRoll = -input.Move.x * strafeRollDegrees + (movement.IsSliding ? slideRollDegrees : 0f);
             currentRoll = Mathf.Lerp(currentRoll, targetRoll, 1f - Mathf.Exp(-rollSmoothing * dt));
             cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, currentRoll);
 

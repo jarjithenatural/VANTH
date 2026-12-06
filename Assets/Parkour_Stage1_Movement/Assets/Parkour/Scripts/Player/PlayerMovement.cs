@@ -235,10 +235,11 @@ namespace Parkour.Player
             if (!sliding && crouched && grounded && speed >= s.slideStartSpeed)
             {
                 sliding = true;
-                if (s.slideBoost > 0f && simTime >= nextSlideBoostTime)
+                float boost = Mathf.Min(s.slideBoost, Mathf.Max(0f, s.slideBoostMaxSpeed - speed));
+                if (boost > 0f && simTime >= nextSlideBoostTime)
                 {
                     Vector3 dir = Vector3.ProjectOnPlane(velocity, groundNormal).normalized;
-                    velocity += dir * s.slideBoost;
+                    velocity += dir * boost;
                     nextSlideBoostTime = simTime + s.slideBoostCooldown;
                 }
                 SlideStarted?.Invoke();
@@ -282,8 +283,21 @@ namespace Parkour.Player
             // Slopes pull you downhill while sliding.
             Vector3 downhill = Vector3.ProjectOnPlane(Vector3.down, groundNormal) * (s.gravity * s.slideGravityScale);
             velocity += downhill * dt;
-            // Limited steering, air-strafe style.
-            AirAccelerate(OnPlane(wishDir, groundNormal), s.runSpeed * wishMag, s.slideSteerAcceleration, s.airSpeedCap, dt);
+            // Steering: rotate the slide toward the wish direction (W + mouse, or A/D) without losing speed.
+            if (wishMag <= 0.001f) return;
+            Vector3 wish = OnPlane(wishDir, groundNormal);
+            Vector3 planeVel = Vector3.ProjectOnPlane(velocity, groundNormal);
+            float speed = planeVel.magnitude;
+            if (wish == Vector3.zero || speed < 0.5f) return;
+            if (Vector3.Angle(planeVel, wish) < 120f)
+            {
+                Vector3 turned = Vector3.RotateTowards(planeVel, wish * speed, s.slideTurnRate * Mathf.Deg2Rad * dt, 0f);
+                velocity += turned - planeVel;
+            }
+            else
+            {
+                ApplyFriction(s.slideBrakeFriction, dt); // pulling back against the slide brakes it
+            }
         }
 
         void AirMove(Vector3 wishDir, float wishMag, float dt)

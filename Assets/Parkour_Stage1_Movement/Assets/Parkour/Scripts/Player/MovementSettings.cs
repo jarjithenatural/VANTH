@@ -17,32 +17,34 @@ namespace Parkour.Player
         [Header("Body")]
         public float radius = 0.4f;
         public float standingHeight = 1.8f;
-        public float crouchHeight = 1.0f;
+        [Tooltip("Body height while crouched or sliding: low to the ground, fits under 1.2 m gaps.")]
+        public float crouchHeight = 0.9f;
         public float standingEyeHeight = 1.62f;
-        public float crouchEyeHeight = 0.85f;
+        public float crouchEyeHeight = 0.6f;
 
         [Header("Ground Movement")]
-        [Tooltip("Top running speed (m/s). 9 m/s ≈ 354 u/s.")]
-        public float runSpeed = 9f;
+        [Tooltip("Top running speed (m/s). 13 m/s ≈ 512 u/s.")]
+        public float runSpeed = 13f;
         [Tooltip("How quickly you reach run speed. Source-style: multiplied by the wish speed.")]
         public float groundAcceleration = 14f;
         [Tooltip("Ground friction. Higher = snappier stops, harsher penalty for mistimed hops.")]
-        public float friction = 5f;
+        public float friction = 4f;
         [Tooltip("Below this speed, friction acts as if you were moving this fast, so you come to a clean stop.")]
         public float stopSpeed = 2.5f;
-        public float crouchSpeed = 3.5f;
+        [Tooltip("Crouch-walk speed when too slow to slide. Keep it below slideStartSpeed so a slide never re-triggers on its own.")]
+        public float crouchSpeed = 5f;
 
         [Header("Air Movement (bunny hop / air strafe)")]
         [Tooltip("Air acceleration. Classic CS ≈ 12. Surf servers use much higher values.")]
-        public float airAcceleration = 20f;
+        public float airAcceleration = 30f;
         [Tooltip("THE key air-strafe value: the most speed you can add along your wish direction in the air. Small = speed can only be gained by turning while strafing. ≈ 30 u/s in Source.")]
-        public float airSpeedCap = 1.0f;
+        public float airSpeedCap = 1.5f;
         public float gravity = 20f;
         [Tooltip("Hard safety limit on total speed.")]
-        public float maxVelocity = 90f;
+        public float maxVelocity = 120f;
 
         [Header("Jump")]
-        public float jumpHeight = 1.25f;
+        public float jumpHeight = 1.4f;
         [Tooltip("A jump pressed this long before landing still fires on the landing tick (no friction applied).")]
         public float jumpBufferTime = 0.08f;
         [Tooltip("You can still jump this long after walking off a ledge.")]
@@ -76,17 +78,23 @@ namespace Parkour.Player
         [Tooltip("Minimum speed (m/s) needed for crouch to start a slide instead of a crouch-walk.")]
         public float slideStartSpeed = 7f;
         [Tooltip("The slide ends when grounded speed drops below this.")]
-        public float slideStopSpeed = 3f;
+        public float slideStopSpeed = 4.5f;
         [Tooltip("Friction while sliding. Much lower than normal friction.")]
-        public float slideFriction = 0.3f;
+        public float slideFriction = 0.15f;
         [Tooltip("Speed added when a slide starts.")]
-        public float slideBoost = 3f;
+        public float slideBoost = 4.5f;
+        [Tooltip("The slide boost only tops you up to this speed (m/s). Faster slides get no boost.")]
+        public float slideBoostMaxSpeed = 22f;
         [Tooltip("Seconds before the slide boost can trigger again (prevents slide-spam).")]
-        public float slideBoostCooldown = 1.5f;
-        [Tooltip("How much you can steer during a slide.")]
+        public float slideBoostCooldown = 0.9f;
+        [Tooltip("How fast (degrees per second) a slide turns toward your input/view direction. Speed is kept while turning.")]
+        public float slideTurnRate = 140f;
+        [Tooltip("Extra friction while sliding and pulling back (S) against the slide.")]
+        public float slideBrakeFriction = 3f;
+        [Tooltip("Unused since slides steer by turning (see slideTurnRate). Kept so existing assets still load.")]
         public float slideSteerAcceleration = 6f;
         [Tooltip("How strongly slopes speed you up (downhill) or slow you down (uphill) while sliding.")]
-        public float slideGravityScale = 1f;
+        public float slideGravityScale = 1.6f;
 
         [Header("Crouch")]
         [Tooltip("Crouching in the air pulls your feet up (your eyes stay put), so crouch-jumps clear higher ledges.")]

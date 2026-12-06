@@ -15,19 +15,19 @@ MonoBehaviour:
   tickRate: 100
   radius: 0.4
   standingHeight: 1.8
-  crouchHeight: 1
+  crouchHeight: 0.9
   standingEyeHeight: 1.62
-  crouchEyeHeight: 0.85
-  runSpeed: 9
+  crouchEyeHeight: 0.6
+  runSpeed: 13
   groundAcceleration: 14
-  friction: 5
+  friction: 4
   stopSpeed: 2.5
-  crouchSpeed: 3.5
-  airAcceleration: 20
-  airSpeedCap: 1
+  crouchSpeed: 5
+  airAcceleration: 30
+  airSpeedCap: 1.5
   gravity: 20
-  maxVelocity: 90
-  jumpHeight: 1.25
+  maxVelocity: 120
+  jumpHeight: 1.4
   jumpBufferTime: 0.08
   coyoteTime: 0.08
   autoBhop: 0
@@ -41,10 +41,13 @@ MonoBehaviour:
   rampBugMinSpeed: 6
   rampBugKeepRatio: 0.7
   slideStartSpeed: 7
-  slideStopSpeed: 3
-  slideFriction: 0.3
-  slideBoost: 3
-  slideBoostCooldown: 1.5
+  slideStopSpeed: 4.5
+  slideFriction: 0.15
+  slideBoost: 4.5
+  slideBoostMaxSpeed: 22
+  slideBoostCooldown: 0.9
+  slideTurnRate: 140
+  slideBrakeFriction: 3
   slideSteerAcceleration: 6
-  slideGravityScale: 1
+  slideGravityScale: 1.6
   crouchJumpLiftsFeet: 1

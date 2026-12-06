@@ -162,8 +162,12 @@ namespace Vanth.EditorTools
                 float u = (float)x / size, v = (float)y / size;
                 float dx = u - 0.5f, dy = (v - 0.45f) * 1.4f;
                 float r = Mathf.Sqrt(dx * dx + dy * dy);
-                float fall = 1f - Mathf.SmoothStep(0.15f, 0.5f, r);
                 float n = Fbm(u, v, 3, 3, 5, seed);
+                // Real 0..1 smoothstep (Mathf.SmoothStep interpolates between its first two arguments,
+                // which left the edges grey and made every puff a visible rectangle).
+                // Noise distorts the edge so the silhouette is lumpy, like a cloud.
+                float edge = Mathf.Clamp01((r + (n - 0.5f) * 0.38f - 0.08f) / 0.4f);
+                float fall = 1f - edge * edge * (3f - 2f * edge);
                 float val = Mathf.Clamp01(fall * (0.55f + n * 0.9f) - 0.05f);
                 byte b = (byte)(val * 255f);
                 col[y * size + x] = new Color32(b, b, b, 255);
