@@ -10,16 +10,17 @@ using Parkour.Player;
 public static class PlayTest
 {
     const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-    static PlayerMovement pm; static PlayerInputReader ir;
+    static PlayerMovement pm; static PlayerInputReader ir; static Vanth.Checkpoints.CheckpointManager cm; static float savedDepth;
 
     static void Setup()
     {
         pm = UnityEngine.Object.FindAnyObjectByType<PlayerMovement>();
         ir = pm.GetComponent<PlayerInputReader>();
         ir.enabled = false;
+        cm = UnityEngine.Object.FindAnyObjectByType<Vanth.Checkpoints.CheckpointManager>(); if (cm) { savedDepth = cm.fallDepthBelowCheckpoint; cm.fallDepthBelowCheckpoint = 0f; } // bot teleports skip checkpoints
         SetInput(Vector2.zero, false, false);
     }
-    static void Done() { SetInput(Vector2.zero, false, false); ir.enabled = true; }
+    static void Done() { SetInput(Vector2.zero, false, false); ir.enabled = true; if (cm) cm.fallDepthBelowCheckpoint = savedDepth; }
 
     static void SetInput(Vector2 move, bool crouch, bool jumpPress)
     {
@@ -106,7 +107,7 @@ public static class PlayTest
             {
                 await Frame();
                 var p = pm.SimulatedPosition;
-                if (p.y < 240f) { sb.Append($"FELL near z={p.z:0.0}. "); break; }
+                if (p.y < 240f) { sb.Append($"FELL near z={p.z:0.0}. guard trips {pm.TunnelGuardTrips} jumps {jumps}"); break; }
                 if (pm.IsGrounded && !wasGrounded) sb.Append($"land z{p.z:0} y{p.y:0.0}; ");
                 wasGrounded = pm.IsGrounded;
                 // steer toward the next fragment's centre line
@@ -118,7 +119,7 @@ public static class PlayTest
                     Vector3 dir = new Vector3(pm.Velocity.x, 0, pm.Velocity.z).normalized;
                     if (!Physics.Raycast(p + dir * 1.6f + Vector3.up * 0.5f, Vector3.down, 3f)) { SetInput(new Vector2(0, 1), false, true); jumps++; }
                 }
-                if (p.z > 530f && pm.IsGrounded) { sb.Append($"REACHED PLINTH z={p.z:0.0} y={p.y:0.0} after {jumps} jumps, {Time.time - t0:0.0}s."); break; }
+                if (p.z > 530f && pm.IsGrounded) { sb.Append($"REACHED PLINTH z={p.z:0.0} y={p.y:0.0} after {jumps} jumps, {Time.time - t0:0.0}s. guard trips {pm.TunnelGuardTrips}"); break; }
             }
         }
         finally { Done(); }
@@ -142,17 +143,18 @@ public static class PlayTest
                 surfT += Time.deltaTime;
                 Vector3 n = pm.SurfNormal; n.y = 0; n = -n.normalized; // into the ramp
                 // Ramp control: press into the ramp hard when sliding down the face, ease off when climbing.
-                float k = Mathf.Clamp01(0.35f - v.y * 0.25f);
+                Vector3 upSlope = Vector3.ProjectOnPlane(Vector3.up, pm.SurfNormal).normalized; float vUp = Vector3.Dot(v, upSlope);
+                float k = Mathf.Clamp01(0.3f - vUp * 0.4f); // hold height on the face (skilled-player control)
                 mv = new Vector2(Vector3.Dot(n, pm.transform.right), Vector3.Dot(n, pm.transform.forward)) * k;
             }
             SetInput(mv, false, false);
             maxS = Mathf.Max(maxS, pm.Velocity.magnitude);
             var p = pm.SimulatedPosition;
             if ((p - last).magnitude > 30f) { sb.Append($"RESPAWNED: last pos ({last.x:0.0},{last.y:0.0},{last.z:0.0}) surfing {surfT:0.0}s max {maxS:0.0}. trail: {trail}"); return sb.ToString(); }
-            if (Time.time - t0 >= nextLog) { nextLog += 1f; trail += $"[{p.x:0},{p.y:0},{p.z:0} {pm.Velocity.magnitude:0} {pm.CurrentState.ToString()[0]}] "; }
+            if (Time.time - t0 >= nextLog) { nextLog += 0.5f; trail += $"[{p.x:0},{p.y:0},{p.z:0} {pm.Velocity.magnitude:0} {pm.CurrentState.ToString()[0]}] "; }
             last = p;
             if (pm.IsGrounded && p.z >= landMinZ && Mathf.Abs(p.y - landY) < 1f) { sb.Append($"LANDED z={p.z:0.0} y={p.y:0.0} after {Time.time - t0:0.0}s, surfing {surfT:0.0}s, max speed {maxS:0.0} m/s. trail: {trail}"); return sb.ToString(); }
-            if (p.y < landY - 25f) { sb.Append($"FELL at z={p.z:0.0} x={p.x:0.0} y={p.y:0.0}, surfing {surfT:0.0}s, max speed {maxS:0.0}."); return sb.ToString(); }
+            if (p.y < landY - 25f) { sb.Append($"FELL at z={p.z:0.0} x={p.x:0.0} y={p.y:0.0}, surfing {surfT:0.0}s, max speed {maxS:0.0}. trail: {trail}"); return sb.ToString(); }
         }
         sb.Append($"TIMEOUT at {pm.SimulatedPosition}, max {maxS:0.0} trail: {trail}"); return sb.ToString();
     }

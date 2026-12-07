@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using Parkour.Player;
 
@@ -32,6 +33,10 @@ namespace Vanth.Checkpoints
         public float fadeInTime = 0.3f;
 
         public Checkpoint Current { get; private set; }
+        /// <summary>Raised when a new checkpoint becomes current (RelayRun lights its vessel).</summary>
+        public event Action<Checkpoint> CheckpointActivated;
+        /// <summary>Raised right after the player has been teleported back to the current checkpoint.</summary>
+        public event Action Respawned;
         public int RespawnCount { get; private set; }
 
         Vector3 lastCentre;
@@ -92,6 +97,7 @@ namespace Vanth.Checkpoints
                 {
                     Current = c;
                     c.Activate();
+                    CheckpointActivated?.Invoke(c);
                 }
             }
         }
@@ -116,6 +122,7 @@ namespace Vanth.Checkpoints
             var sp = Current.SpawnTransform;
             player.Teleport(sp.position, sp.rotation, true);
             lastCentre = PlayerCentre();
+            Respawned?.Invoke();
         }
 
         void OnDrawGizmosSelected()

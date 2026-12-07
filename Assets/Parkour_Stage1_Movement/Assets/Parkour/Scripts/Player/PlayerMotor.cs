@@ -16,6 +16,7 @@ namespace Parkour.Player
     {
         public bool hitSteepSurface;   // touched a surf-able slope (too steep to walk, not a wall)
         public Vector3 steepNormal;
+        public Collider steepCollider; // what we surfed on (for SurfSurface lookup)
         public bool hitWall;
         public bool hitCeiling;
         public float floorImpactSpeed; // speed into walkable ground before it was clipped (for landing feedback)
@@ -60,6 +61,33 @@ namespace Parkour.Player
         void Awake()
         {
             Capsule.direction = 1; // Y axis
+            // Every query this motor makes goes through the 3D physics engine. If the project's physics
+            // integration is "None" (Project Settings > Physics > GameObject SDK), every collider is ignored
+            // and the player falls through the whole world. Say so loudly instead of failing silently.
+            if (Physics.GetCurrentIntegrationInfo().name == "None")
+                Debug.LogError("[PlayerMotor] 3D physics is disabled (Project Settings > Physics > GameObject SDK = None). " +
+                               "No collider will be detected and the player will fall through everything. Select PhysX and restart the Editor.", this);
+        }
+
+        /// <summary>
+        /// True if the straight segment a→b passes through solid geometry (anti-tunnelling check).
+        /// A capsule can never legally move its centre line through a surface, so any hit means the move tunnelled.
+        /// </summary>
+        public bool SegmentBlocked(Vector3 a, Vector3 b, out RaycastHit blockHit)
+        {
+            blockHit = default;
+            Vector3 d = b - a;
+            float len = d.magnitude;
+            if (len < 1e-4f) return false;
+            int count = Physics.RaycastNonAlloc(a, d / len, hits, len, collisionMask, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                if (hits[i].collider == Capsule) continue;
+                if (hits[i].distance < best) { best = hits[i].distance; blockHit = hits[i]; found = true; }
+            }
+            return found;
         }
 
         /// <summary>Resizes the collider. Feet stay at the transform origin.</summary>
@@ -104,6 +132,8 @@ namespace Parkour.Player
         }
 
         /// <summary>Returns the true face normal at a contact when available.</summary>
+        public Vector3 RefinedNormal(in RaycastHit hit) => SurfaceNormal(hit);
+
         Vector3 SurfaceNormal(in RaycastHit hit)
         {
             Vector3 n = hit.normal;
@@ -153,6 +183,11 @@ namespace Parkour.Player
 
             for (int bump = 0; bump < MaxBumps && timeLeft > 0f; bump++)
             {
+                // After sliding along a surface the capsule can end up touching (or a hair inside) a second one.
+                // Sweeps ignore shapes they START inside, so resolve any overlap before every sweep —
+                // otherwise that second surface is invisible to the sweep and the capsule passes through it.
+                if (bump > 0) feet = Depenetrate(feet, ref velocity);
+
                 Vector3 delta = velocity * timeLeft;
                 float dist = delta.magnitude;
                 if (dist < 1e-5f) break;
@@ -170,6 +205,7 @@ namespace Parkour.Player
 
                 Vector3 n = SurfaceNormal(hit);
                 Classify(n, velocity, walkableMinNormalY, ref result);
+                if (result.hitSteepSurface && result.steepNormal == n) result.steepCollider = hit.collider;
 
                 // Remember this plane (skip near-duplicates so one surface hit twice isn't treated as a corner).
                 bool duplicate = false;

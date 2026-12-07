@@ -27,6 +27,13 @@ namespace Parkour.Player
         public bool IsSliding => sliding;
         public Vector3 GroundNormal => groundNormal;
         public Vector3 SurfNormal { get; private set; }
+        /// <summary>True while riding a designated SurfSurface (reduced gravity, surf boost).</summary>
+        public bool IsOnSurfSurface => activeSurf != null && simTime <= surfContactUntil;
+        public SurfSurface ActiveSurf => IsOnSurfSurface ? activeSurf : null;
+        /// <summary>How many times the anti-tunnelling guard had to undo a move (should stay ~0).</summary>
+        public int TunnelGuardTrips { get; private set; }
+        /// <summary>Diagnostics: total speed (m/s) removed by depenetration, collisions and surf sticking since start.</summary>
+        public float DebugLossDepen, DebugLossMove, DebugLossStick, DebugGainBoost;
         public float EyeHeight => crouched ? settings.crouchEyeHeight : settings.standingEyeHeight;
         public Vector3 SimulatedPosition => simPos;
 
@@ -46,6 +53,12 @@ namespace Parkour.Player
         bool grounded, crouched, sliding, jumpedSinceGrounded;
         float lastGroundedTime = -999f, lastJumpPressTime = -999f;
         float groundLockoutUntil, nextSlideBoostTime, pendingImpact;
+
+        // Surf contact (designated SurfSurface only).
+        SurfSurface activeSurf;
+        Vector3 surfContactNormal;
+        float surfContactUntil = -999f, surfStickLockUntil;
+        bool surfTouching; // the face was confirmed right next to us this tick (not just within the grace time)
 
         float WalkableMinNormalY => Mathf.Cos(settings.maxWalkableAngle * Mathf.Deg2Rad);
 
@@ -95,9 +108,13 @@ namespace Parkour.Player
             float wishMag = Mathf.Min(wishDir.magnitude, 1f);
             wishDir = wishMag > 0.001f ? wishDir.normalized : Vector3.zero;
 
+            float dbg0 = velocity.magnitude;
             simPos = motor.Depenetrate(simPos, ref velocity);
+            DebugLossDepen += Mathf.Max(0f, dbg0 - velocity.magnitude);
 
             UpdateGround(minY);
+            if (grounded) ClearSurf();
+            else ProbeSurf(minY);
             UpdateCrouch();
             UpdateSlide();
             TryJump(); // before friction: a jump on the landing tick skips friction entirely (bunny hop)
@@ -109,7 +126,9 @@ namespace Parkour.Player
             }
             else
             {
+                float dbg2 = velocity.magnitude;
                 AirMove(wishDir, wishMag, dt);
+                DebugGainBoost += velocity.magnitude - dbg2;
             }
 
             if (velocity.sqrMagnitude > s.maxVelocity * s.maxVelocity)
@@ -117,7 +136,28 @@ namespace Parkour.Player
 
             var result = new MoveResult();
             Vector3 preMoveVelocity = velocity;
+            Vector3 preMovePos = simPos;
+            float dbg1 = velocity.magnitude;
             simPos = motor.Move(simPos, ref velocity, dt, minY, s.overbounce, ref result);
+            DebugLossMove += Mathf.Max(0f, dbg1 - velocity.magnitude);
+
+            // Anti-tunnelling guard: the capsule's centre can never legally cross a surface. If it did
+            // (a sweep missed a face it started touching), undo this tick's move and stop into that face.
+            float centre = motor.Height * 0.5f;
+            if (motor.SegmentBlocked(preMovePos + Vector3.up * centre, simPos + Vector3.up * centre, out var tunnelHit))
+            {
+                simPos = preMovePos;
+                float intoFace = Vector3.Dot(velocity, tunnelHit.normal);
+                if (intoFace < 0f) velocity -= tunnelHit.normal * intoFace;
+                TunnelGuardTrips++;
+            }
+
+            // Riding a designated surf surface: remember the contact (kept through seams by the grace time).
+            if (result.hitSteepSurface && result.steepCollider != null && !grounded)
+            {
+                var surf = result.steepCollider.GetComponent<SurfSurface>();
+                if (surf != null) { SetSurfContact(surf, result.steepNormal); surfTouching = true; }
+            }
 
             // Ramp-bug guard: on a surf surface, a seam or crease can zero the velocity in one tick.
             // A real collision with a wall/ceiling/floor is left alone; an unexplained loss is undone.
@@ -130,10 +170,10 @@ namespace Parkour.Player
             }
             pendingImpact = Mathf.Max(pendingImpact, result.floorImpactSpeed);
 
-            SurfNormal = result.hitSteepSurface ? result.steepNormal : Vector3.zero;
+            SurfNormal = result.hitSteepSurface ? result.steepNormal : IsOnSurfSurface ? surfContactNormal : Vector3.zero;
             CurrentState = grounded
                 ? (sliding ? State.Sliding : State.Grounded)
-                : (result.hitSteepSurface ? State.Surfing : State.Air);
+                : (result.hitSteepSurface || IsOnSurfSurface ? State.Surfing : State.Air);
 
             simTime += dt;
         }
@@ -186,6 +226,67 @@ namespace Parkour.Player
                 groundNormal = Vector3.up;
             }
             pendingImpact = 0f;
+        }
+
+        // ---- Surf surfaces ----------------------------------------------------
+
+        void SetSurfContact(SurfSurface surf, Vector3 normal)
+        {
+            activeSurf = surf;
+            surfContactNormal = normal;
+            surfContactUntil = simTime + settings.surfContactGrace;
+        }
+
+        void ClearSurf()
+        {
+            activeSurf = null;
+            surfTouching = false;
+            surfContactUntil = -999f;
+        }
+
+        /// <summary>
+        /// Looks for a designated surf face right next to the capsule (along the last face normal, or down).
+        /// Keeps the ride continuous over seams and closes tiny gaps so the rider doesn't bounce or jitter.
+        /// </summary>
+        void ProbeSurf(float minY)
+        {
+            var s = settings;
+            surfTouching = false;
+            if (simTime < surfStickLockUntil) return;
+            bool recent = simTime <= surfContactUntil;
+            // Look along the last face normal first; after crossing the ridge line that face is gone, so look down.
+            if (!(recent && TryFindSurfFace(-surfContactNormal, minY, out var hit, out var n, out var surf, out var dir))
+                && !TryFindSurfFace(Vector3.down, minY, out hit, out n, out surf, out dir))
+                return;
+
+            SetSurfContact(surf, n);
+            surfTouching = true;
+            float away = Vector3.Dot(velocity, n);
+            if (away < s.surfDetachSpeed)
+            {
+                // Stick: close the gap, and turn any small outward drift back onto the face WITHOUT losing speed
+                // (like running over a crest: the direction follows the surface, the speed is kept).
+                if (hit.distance > motor.skinWidth) simPos += dir * (hit.distance - motor.skinWidth);
+                if (away > 0f)
+                {
+                    float speed = velocity.magnitude;
+                    Vector3 onFace = Vector3.ProjectOnPlane(velocity, n);
+                    DebugLossStick += speed - onFace.magnitude;
+                    if (onFace.sqrMagnitude > 1e-6f) velocity = onFace.normalized * speed;
+                }
+            }
+        }
+
+        bool TryFindSurfFace(Vector3 dir, float minY, out RaycastHit hit, out Vector3 n, out SurfSurface surf, out Vector3 usedDir)
+        {
+            usedDir = dir;
+            n = Vector3.up;
+            surf = null;
+            if (!motor.Sweep(simPos, dir, settings.surfStickDistance + motor.skinWidth, out hit)) return false;
+            n = motor.RefinedNormal(hit);
+            if (n.y <= 0.05f || n.y >= minY) return false; // only steep, upward-facing faces are surf faces
+            surf = hit.collider.GetComponent<SurfSurface>(); // the riding surface itself, never its inner core
+            return surf != null;
         }
 
         void UpdateCrouch()
@@ -254,9 +355,19 @@ namespace Parkour.Player
             if (!want) return;
 
             bool coyote = !grounded && !jumpedSinceGrounded && simTime - lastGroundedTime <= s.coyoteTime;
-            if (!grounded && !coyote) return;
-
             float jv = s.JumpVelocity;
+
+            // Surf jump: kick off the face (outward and up) to transfer between fins or bail out cleanly.
+            if (!grounded && !coyote && IsOnSurfSurface)
+            {
+                velocity += surfContactNormal * (jv * s.surfJumpNormalPush) + Vector3.up * (jv * s.surfJumpUpPush);
+                ClearSurf();
+                surfStickLockUntil = simTime + 0.25f;
+                lastJumpPressTime = -999f;
+                Jumped?.Invoke();
+                return;
+            }
+            if (!grounded && !coyote) return;
             velocity.y = s.addJumpToUpwardVelocity ? Mathf.Max(velocity.y, 0f) + jv : jv;
 
             grounded = false;
@@ -303,8 +414,38 @@ namespace Parkour.Player
         void AirMove(Vector3 wishDir, float wishMag, float dt)
         {
             var s = settings;
-            AirAccelerate(wishDir, s.runSpeed * wishMag, s.airAcceleration, s.airSpeedCap, dt);
-            velocity.y -= s.gravity * dt;
+            var surf = ActiveSurf;
+            AirAccelerate(wishDir, s.runSpeed * wishMag, s.airAcceleration, surf != null ? s.surfAirSpeedCap : s.airSpeedCap, dt);
+
+            if (surf == null)
+            {
+                velocity.y -= s.gravity * dt;
+                return;
+            }
+
+            // On a designated surf face, gravity is split in two:
+            //  - the part pressing you INTO the face stays at full strength (that's your grip),
+            //  - the part pulling you DOWN the face is reduced (gravityScale): you hold your line instead of
+            //    sliding off the bottom. A little adhesion keeps you on the face through curves at speed.
+            Vector3 n = surfContactNormal;
+            Vector3 g = Vector3.down * s.gravity;
+            Vector3 gInto = n * Vector3.Dot(g, n);
+            Vector3 gDownFace = g - gInto;
+            velocity += (gInto + gDownFace * surf.gravityScale) * dt;
+            if (surfTouching)
+            {
+                // Pull toward the face, but never along the direction of travel (adhesion must not brake).
+                Vector3 pull = -n;
+                if (velocity.sqrMagnitude > 1f) pull = Vector3.ProjectOnPlane(pull, velocity.normalized);
+                velocity += pull * (surf.adhesion * dt);
+            }
+
+            // Speed builds along the fin (horizontal direction of travel, kept on the face plane).
+            Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
+            Vector3 along = Vector3.ProjectOnPlane(horizontal, n);
+            float speed = velocity.magnitude;
+            if (along.sqrMagnitude > 1f && speed < surf.boostMaxSpeed)
+                velocity += along.normalized * Mathf.Min(surf.acceleration * dt, surf.boostMaxSpeed - speed);
         }
 
         // ---- Source-engine movement primitives ------------------------------
@@ -360,6 +501,7 @@ namespace Parkour.Player
             accumulator = 0f;
             lastJumpPressTime = -999f;
             pendingImpact = 0f;
+            ClearSurf();
             if (crouched)
             {
                 crouched = false;

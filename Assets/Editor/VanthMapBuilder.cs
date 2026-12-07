@@ -25,7 +25,7 @@ namespace Vanth.EditorTools
     /// Everything it creates lives in Assets/VANTH_Map (plus generated textures in Assets/Art/Textures).
     /// Re-running rebuilds the scene; nothing else in the project is touched.
     /// </summary>
-    public static class VanthMapBuilder
+    public static partial class VanthMapBuilder
     {
         const string Root = "Assets/VANTH_Map";
         const string MeshDir = Root + "/Meshes";
@@ -92,6 +92,7 @@ namespace Vanth.EditorTools
                 BuildPlinth();
                 BuildSurf();
                 BuildSanctum();
+                BuildRelay();
 
                 EditorUtility.DisplayProgressBar("VANTH", "Megastructures...", 0.6f);
                 BuildNearArchitecture();
@@ -160,11 +161,17 @@ namespace Vanth.EditorTools
             foreach (float pz in new[] { 70f, 135f, 200f })
             {
                 Block(z, $"Pylon_{pz}", new Vector3(6, 340, 6), new Vector3(0, -51, pz), mDark);
-                Block(z, $"PylonHead_{pz}", new Vector3(16, 4, 10), new Vector3(0, 285, pz), mWarm);
+                if (pz == 135f)
+                    // The middle pylon head juts out past the walkway (z 132..145): a secret ledge 11 m below
+                    // the deck, seen by looking over the edge where the curb is missing. It holds an Echo.
+                    Block(z, $"PylonHead_{pz}", new Vector3(24, 4, 13), new Vector3(0, 285, 138.5f), mWarm);
+                else
+                    Block(z, $"PylonHead_{pz}", new Vector3(16, 4, 10), new Vector3(0, 285, pz), mWarm);
             }
-            // Curbs along both edges.
-            foreach (float sx in new[] { -1f, 1f })
-                Block(z, $"Curb_{(sx < 0 ? "L" : "R")}", new Vector3(0.6f, 0.5f, 204), new Vector3(sx * 8.7f, 300, 135), mWarm, 0.08f);
+            // Curbs along both edges. The right curb has a gap above the secret ledge.
+            Block(z, "Curb_L", new Vector3(0.6f, 0.5f, 204), new Vector3(-8.7f, 300, 135), mWarm, 0.08f);
+            Block(z, "Curb_R_A", new Vector3(0.6f, 0.5f, 99), new Vector3(8.7f, 300, 82.5f), mWarm, 0.08f);   // z 33..132
+            Block(z, "Curb_R_B", new Vector3(0.6f, 0.5f, 92), new Vector3(8.7f, 300, 191f), mWarm, 0.08f);    // z 145..237
 
             // Portal frames every 17 m. Legs stand outside the 18 m deck, so the lane stays clear.
             int bay = 0;
@@ -312,7 +319,7 @@ namespace Vanth.EditorTools
         static void BuildSurf()
         {
             var z = Group("5_TheFins", tRoute);
-            SurfRidge(z, "Fin_1", 60f, 16f, new[]
+            fin1Path = SurfRidge(z, "Fin_1", 60f, 16f, new[]
             {
                 new Vector3(0, 268, 600), new Vector3(0, 263, 640), new Vector3(-8, 255, 690), new Vector3(-24, 245, 740),
                 new Vector3(-40, 235, 790), new Vector3(-48, 226, 835), new Vector3(-50, 220, 872)
@@ -326,7 +333,7 @@ namespace Vanth.EditorTools
             Block(island, "Island_Monolith_B", new Vector3(4, 22, 2.5f), new Vector3(-26, IslandY, 914), mWall, -1f, true, new Vector3(0, -9, 0));
             AddCheckpoint(3, new Vector3(-50, IslandY, 884), 0, new Vector3(60, 14, 30), "CP3_TransferIsland");
 
-            SurfRidge(z, "Fin_2", 58f, 16f, new[]
+            fin2Path = SurfRidge(z, "Fin_2", 58f, 16f, new[]
             {
                 new Vector3(-50, 192, 936), new Vector3(-46, 185, 980), new Vector3(-30, 175, 1030), new Vector3(-5, 164, 1080),
                 new Vector3(20, 153, 1130), new Vector3(32, 145, 1170), new Vector3(35, 140, 1200)
@@ -351,6 +358,7 @@ namespace Vanth.EditorTools
             // Hovering inverted monolith (no collider, drifts).
             var mono = Block(z, "HoveringMonolith", new Vector3(14, 64, 14), new Vector3(35, y + 62, 1236), mDark, -1f, false);
             AddFloat(mono, 2.5f, 22f, 1.2f, 0.3f);
+            finaleMonolith = mono;
             // Low benches near the arrival edge.
             for (int i = 0; i < 4; i++)
                 Block(z, $"SanctumBench_{i}", new Vector3(10, 0.9f, 2.4f), new Vector3(i < 2 ? -0f + i * 14 : 42 + (i - 2) * 14, y, 1250), mWarm);
@@ -693,6 +701,7 @@ namespace Vanth.EditorTools
             mgr.checkpoints = checkpoints.ToArray();
             mgr.fallHeight = 100f;
             mgr.fallDepthBelowCheckpoint = 75f;
+            BuildRelaySystems(systems, player, mgr);
         }
 
         static GameObject BuildPlayerPrefab(MovementSettings settings)
@@ -739,6 +748,8 @@ namespace Vanth.EditorTools
             var hud = root.AddComponent<MovementDebugHUD>();
             hud.movement = movement;
             hud.input = input;
+            hud.visible = false; // F1 shows the tuning overlay
+            AddEmberLight(pivot);
 
             BuildSpeedDust(camGo.transform);
 
@@ -885,10 +896,14 @@ namespace Vanth.EditorTools
             }
             if (collider)
             {
+                // Convex = a SOLID volume (a chamfered box is convex, so the hull is exact).
+                // Concave mesh colliders are hollow shells: a capsule that ever gets inside one
+                // is invisible to sweeps and overlap tests and falls straight through.
                 var mc = go.AddComponent<MeshCollider>();
                 mc.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.EnableMeshCleaning
-                                  | MeshColliderCookingOptions.WeldColocatedVertices | MeshColliderCookingOptions.UseFastMidphase;
+                                  | MeshColliderCookingOptions.WeldColocatedVertices;
                 mc.sharedMesh = mesh;
+                mc.convex = true;
             }
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             return go;
@@ -919,7 +934,7 @@ namespace Vanth.EditorTools
             mr.receiveShadows = false;
         }
 
-        static void SurfRidge(Transform parent, string name, float sideAngle, float height, Vector3[] apexPath)
+        static Vector3[] SurfRidge(Transform parent, string name, float sideAngle, float height, Vector3[] apexPath)
         {
             var smooth = VanthMeshes.SmoothPath(apexPath, 24); // ~2 m segments: small joint angles, no velocity-eating creases on curves
             Vector3 origin = smooth[0] - Vector3.up * height;
@@ -930,8 +945,35 @@ namespace Vanth.EditorTools
             go.transform.position = origin;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mSurf;
+            // Riding surface: the exact (concave) swept mesh, so the ride is smooth along the whole curve.
             var mc = go.AddComponent<MeshCollider>();
             mc.sharedMesh = mesh;
+            // Designated surf surface: lighter gravity, surf boost, sticky contact (see SurfSurface).
+            var surf = go.AddComponent<SurfSurface>();
+            surf.gravityScale = 0.5f;
+            surf.acceleration = 5f;
+            surf.boostMaxSpeed = 32f;
+            surf.adhesion = 18f;
+            // Solid backstop: convex prisms 0.5 m inside the surface, every ~6 m. The rider never touches
+            // them; they only guarantee that a capsule can't end up inside the hollow fin and drop through.
+            float inset = 0.5f, slope = sideAngle * Mathf.Deg2Rad;
+            float apexY = height - inset / Mathf.Cos(slope), baseY = inset;
+            float halfW = (apexY - baseY) / Mathf.Tan(slope);
+            var coreSection = new[] { new Vector2(-halfW, baseY), new Vector2(halfW, baseY), new Vector2(0f, apexY) };
+            for (int i = 0, k = 0; i < local.Length - 1; i += 3, k++)
+            {
+                int end = Mathf.Min(i + 3, local.Length - 1);
+                var sub = new Vector3[end - i + 1];
+                for (int j = i; j <= end; j++) sub[j - i] = local[j];
+                string coreName = $"{name}_Core_{k}";
+                var coreMesh = CachedMesh(coreName, () => VanthMeshes.Sweep(coreName, sub, coreSection));
+                var cgo = new GameObject(coreName);
+                cgo.transform.SetParent(go.transform, false);
+                var cmc = cgo.AddComponent<MeshCollider>();
+                cmc.sharedMesh = coreMesh;
+                cmc.convex = true;
+                GameObjectUtility.SetStaticEditorFlags(cgo, StaticEditorFlags.BatchingStatic);
+            }
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             // Underside keel beams make the fin read as a floating structure, not a floating triangle.
             for (int i = 0; i < smooth.Length - 1; i += 18)
@@ -940,6 +982,7 @@ namespace Vanth.EditorTools
                 Block(parent, $"{name}_Keel_{i}", new Vector3(2.2f, 7, 2.2f), a - Vector3.up * 7f, mDark, -1f, false);
             }
             foreach (var p in smooth) route.Add(p);
+            return smooth;
         }
 
         static void AddFloat(GameObject go, float amp, float period, float spin, float phase)
@@ -1046,6 +1089,7 @@ namespace Vanth.EditorTools
             mDust.renderQueue = (int)RenderQueue.Transparent;
 
             mSky = LoadOrCreateMaterial($"{MatDir}/V_Sky_Overcast.mat", AssetDatabase.LoadAssetAtPath<Shader>(SkyShaderPath));
+            CreateRelayMaterials(lit);
             AssetDatabase.SaveAssets();
         }
 

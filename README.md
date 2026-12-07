@@ -1,18 +1,45 @@
 # VANTH
 
-A first-person movement game in Unity 6 set in a suspended world of floating brutalist concrete above an overcast sea of clouds. You run, slide, jump and surf from one monumental structure to the next.
+*Carry the light.*
 
-## Requirements
+VANTH is a first-person movement game in Unity 6. The world is a city of floating brutalist concrete suspended above an overcast sea of clouds. You carry a dying ember from one column of light to the next by running, sliding, jumping and surfing across monumental structures before the ember fades.
 
-- **Unity 6000.6.12f1** (Unity 6), Universal Render Pipeline 17.6
-- Input System package (already in `Packages/manifest.json`)
+## The idea
 
-## Opening the project
+A Vanth (named after the Etruscan guide of passage) is a carrier. The city does not float by engineering. It stays in the sky only because it is remembered, and the ember is that memory. The cloud sea below is everything nobody carried.
 
-1. Clone the repo: `git clone https://github.com/jarjithenatural/VANTH.git`
-2. In Unity Hub choose **Add > Add project from disk** and pick the cloned folder. Open it with 6000.6.12f1.
-   - The first import rebuilds `Library/` and takes a few minutes.
-3. Open **`Assets/Scenes/VANTH_Suspended.unity`** (also first in Build Settings) and press **Play**.
+- **Why the world exists:** to hold on to what would otherwise be forgotten. Every structure is a memory that someone refused to let fall.
+- **Why you are here:** the ember is guttering. Someone has to carry it through the vessels to the Sanctum so the city lasts one more day.
+- **The mystery:** who built this, who carried before you, and why you can't remember having done it already. Eight *echoes*, cold-light tablets hidden off the main line, each hold one line of the answer.
+- **Storytelling:** nothing is told directly. There are no dialogue, enemies or weapons. Meaning comes from the architecture, the columns of light, the world losing colour as your ember dies, and the inscriptions.
+
+The visual identity is a grey, cold, silent world with exactly one warm colour: your ember, the vessels and their columns.
+
+## The loop
+
+1. **Find the light.** The next vessel throws a pulsing column into the sky, visible from far away. The column is the only guide you get.
+2. **Move before the ember dies.** The ember burns only while you move, so standing still to look around is free. Each leg has its own ember life.
+   - As the ember fades, the world loses colour, the vignette closes in and your hand light dims.
+   - If it runs out, you return to the last vessel.
+3. **Light the vessel.** Reaching a vessel lights it, refills the ember and grades the leg:
+   - **RADIANT**: under the par time.
+   - **BRIGHT**: ember still above 30%.
+   - **DIM**: anything else.
+   - Best times per leg and per run are saved.
+4. **Step off the line.** Echoes sit just off the optimal route: behind a wall, on a ledge you must walk off, at the peak of a well-timed kicker jump, beside the surf line on a fin, or on a fragment across a gap.
+   - Each echo is saved permanently and makes the ember burn 5% longer on every future run.
+   - Exploring makes speedrunning easier, and speedrunning teaches the routes you need to explore.
+5. **The ending.** When the Sanctum is lit, the hovering monolith descends to receive the light, its seams ignite, and a closing text plays. The text changes once all eight echoes are found.
+   - The results panel then folds away when you walk off, so you can keep exploring.
+   - **R** begins a new run.
+
+| Vessel | Leg | Movement tested |
+|---|---|---|
+| 0 The Threshold | (start) | – |
+| 1 The Compression Hall | gallery and slide hall | run, slide under the gates |
+| 2 The Plinth | broken causeway | jump fragment to fragment |
+| 3 The First Fin | stepped climb and Fin 1 | climb, long surf |
+| 4 The Sanctum | Fin 2 | surf, jump-off |
 
 ## Controls
 
@@ -20,9 +47,9 @@ A first-person movement game in Unity 6 set in a suspended world of floating bru
 |---|---|
 | Move | W A S D |
 | Look | Mouse |
-| Jump | Space (or mouse wheel) |
+| Jump / surf jump | Space (or mouse wheel) |
 | Slide / crouch | Ctrl, C or Shift (hold while running) |
-| Respawn at last checkpoint | R |
+| Back to the last vessel (after the ending: new run) | R |
 | Toggle speed HUD | F1 |
 | Release cursor | Esc |
 
@@ -30,49 +57,57 @@ A first-person movement game in Unity 6 set in a suspended world of floating bru
 
 Source-style movement with a collide-and-slide motor (`Assets/Parkour_Stage1_Movement/.../Scripts/Player`).
 
-- **Run:** 13 m/s top speed, snappy acceleration and stops.
-- **Slide:** hold crouch above 7 m/s. You get a boost to at most 22 m/s, low friction, and slopes speed you up. The body drops to 0.9 m so you fit under 1.2 m gaps. Steer by looking; release to stand and keep running.
+- **Run:** 13 m/s top speed, with snappy acceleration and stops.
+- **Slide:** hold crouch above 7 m/s.
+  - You get a boost to at most 22 m/s, with low friction, and slopes speed you up.
+  - The body drops to 0.9 m so you fit under the 1.2 m gates.
 - **Air strafe:** turn the mouse while holding A or D in the air to gain speed.
-- **Surf:** slopes steeper than 45° are surf surfaces. Hold A or D toward the ramp and look along it, and you glide with no friction.
+- **Surf (triangular fins):** the fins carry a `SurfSurface` component. While you ride one:
+  - The part of gravity that pulls you down the face is halved, while the part that presses you into the face stays full, so you stay glued to it.
+  - A gentle adhesion force keeps you on the face, and a forward boost carries you up to 32 m/s. That is about 2.5× running speed.
+  - Contact uses a 0.6 m stick probe with a 0.15 s grace period, so small bumps don't drop you and the transitions on and off are smooth. The stick redirects your velocity along the face instead of cutting it.
+  - Leaving the face (or jumping off it) restores normal gravity immediately.
+  - **Surf jump:** press Space on a fin to kick off the face, then land back on it or launch to the next target.
+  - Hold A or D toward the face and look along the fin.
 
-All tuning lives in `Assets/Parkour/Settings/MovementSettings_Default.asset`. Changes made during Play Mode are kept.
+All tuning lives in `Assets/Parkour/Settings/MovementSettings_Default.asset` (section *Surf Surfaces*) and on each fin's `SurfSurface` component.
 
-## The route (VANTH_Suspended)
+## Collision fix (falling through geometry)
 
-| # | Zone | Movement |
-|---|---|---|
-| 0 | **Threshold**: spawn under a coffered canopy | – |
-| 1 | **Long Gallery**: 200 m deck under portal frames | run |
-| 2 | **Compression Hall**: descending hall with 1.2 m slide gates and a low tunnel | slide |
-| 3 | **Broken Causeway**: floating fragments over the void | jump |
-| 4 | **Plinth**: monumental platform with stepped tower | run, climb |
-| 5 | **Fin 1**: 280 m curved triangular surf ridge | surf |
-| 6 | **Transfer Island** | – |
-| 7 | **Fin 2**: second surf ridge descending to the finale | surf |
-| 8 | **Sanctum**: terminus under a colossal frame and hovering monolith | – |
+The fall-through was caused by the project's physics integration being set to **None** (`ProjectSettings/DynamicsManager.asset`, `m_CurrentBackendId`). With no physics backend, every collider query returned nothing, so the motor never found ground. The fix:
 
-The world also includes distant megastructures, floating fragments, layered cloud planes, billboard cloud masses, a custom overcast sky shader (`Assets/Art/Sky`) and exponential fog. Checkpoints respawn you when you fall.
+- **PhysX restored as the backend.** `Assets/Editor/VanthPhysicsGuard.cs` checks it on every editor load. It repairs the setting if it changes again (an editor restart is needed afterwards). It is also available as **VANTH > Check Physics Integration**.
+- **Solid colliders.** Map blocks now use convex mesh colliders, so they are solid volumes rather than hollow shells.
+- **Motor hardening.**
+  - The motor depenetrates on every collision bump.
+  - A tunnel guard (a segment test of the capsule centre each tick) reverts any move that would cross a solid face.
+  - Stress test result: 400 runs, drops and slides at up to 120 m/s with zero tunnelling.
 
 ## Rebuilding the map
 
 The whole map is generated from code, with no imported art:
 
-- **VANTH > Build Suspended Map** (`Assets/Editor/VanthMapBuilder.cs`) regenerates:
+- **VANTH > Build Suspended Map** (`Assets/Editor/VanthMapBuilder.cs` and `VanthMapBuilder.Relay.cs`) regenerates:
   - the scene
   - meshes, materials and prefabs in `Assets/VANTH_Map/`
-  - procedural concrete and cloud textures in `Assets/Art/Textures/`
+  - the vessels, echoes and relay systems
 - Edit the builder and run the menu again to change the layout.
 - To use real CC0 concrete scans, drop ambientCG-style `*_Color` / `*_NormalGL` textures into `Assets/Art/Textures/External/` and rebuild.
 
 ## Repository layout
 
-- `Assets/Editor/`: map, mesh and texture builders (editor-only).
-- `Assets/Parkour_Stage1_Movement/`: player movement, motor, camera and input.
-- `Assets/Scripts/`: checkpoints and environment behaviours.
+- `Assets/Editor/`: map, mesh, texture and physics-guard tools (editor-only).
+- `Assets/Parkour_Stage1_Movement/`: player movement, motor, surf surfaces, camera and input.
+- `Assets/Scripts/Relay/`: the game loop (`RelayRun`), HUD, vessels and echoes.
+- `Assets/Scripts/Checkpoints/`: checkpoints and respawn.
 - `Assets/Scenes/`: `VANTH_Suspended` (main), plus the older test scenes.
-- `AgentScripts/`: editor automation used for play-testing, kept outside `Assets/` so it is not compiled into the game:
+- `AgentScripts/`: editor automation for play-testing through the Unity pipeline CLI. It is kept outside `Assets/` so it is not compiled into the game.
   - `PlayTest.cs`: bots for run, slide, jump and surf.
-  - `Shot.cs`: screenshots.
-  - `ApplyTuning.cs`
+  - `RelayBot.cs`: a full no-teleport playthrough of the relay.
+  - `Stress.cs`: the collision stress test.
+  - `EchoTest.cs`: checks that echoes have clearance and can be picked up.
+  - `play.sh`: a reliable play-mode start.
+
+Saved progress (echoes and best times) is stored in PlayerPrefs under `VANTH.*`.
 
 `Library/`, `Temp/`, `Obj/`, `Build/`, `Logs/` and `UserSettings/` are git-ignored.

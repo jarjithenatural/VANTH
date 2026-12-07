@@ -58,3 +58,8 @@ Thumbs.db
 # Scratch debugging probes
 /AgentScripts/Probe*.cs
 /AgentScripts/SurfTrace.cs
+/AgentScripts/staging/
+/AgentScripts/EchoTrace*.cs
+/AgentScripts/ResultsFoldTest.cs
+/AgentScripts/SurfLoss.cs
+/AgentScripts/Audit.cs

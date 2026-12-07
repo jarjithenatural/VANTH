@@ -74,6 +74,19 @@ namespace Parkour.Player
         [Tooltip("If a single tick keeps less than this fraction of the expected surf speed, the loss is treated as a glitch and undone.")]
         [Range(0.1f, 1f)] public float rampBugKeepRatio = 0.7f;
 
+        [Header("Surf Surfaces (objects with a SurfSurface component)")]
+        [Tooltip("While in contact with a surf surface, the player stays 'on' it if the face is within this distance (no micro-bounces).")]
+        public float surfStickDistance = 0.6f;
+        [Tooltip("Surf contact is kept this long after the last touch, so tiny gaps and seams never break a ride.")]
+        public float surfContactGrace = 0.15f;
+        [Tooltip("Moving away from the face faster than this (m/s) detaches you (e.g. surf jump) instead of sticking.")]
+        public float surfDetachSpeed = 2.5f;
+        [Tooltip("Air-strafe cap while surfing. Keep it small (Source surf ≈ 0.8 m/s): pushing into a steep face converts into climbing, so a big cap launches riders over the ridge.")]
+        public float surfAirSpeedCap = 1.0f;
+        [Tooltip("Jumping off a surf surface: push along the face normal and up, as a fraction of the jump velocity.")]
+        public float surfJumpNormalPush = 0.65f;
+        public float surfJumpUpPush = 0.55f;
+
         [Header("Slide")]
         [Tooltip("Minimum speed (m/s) needed for crouch to start a slide instead of a crouch-walk.")]
         public float slideStartSpeed = 7f;
