@@ -63,3 +63,5 @@ Thumbs.db
 /AgentScripts/ResultsFoldTest.cs
 /AgentScripts/SurfLoss.cs
 /AgentScripts/Audit.cs
+/AgentScripts/Scout.cs
+/AgentScripts/Wait.cs

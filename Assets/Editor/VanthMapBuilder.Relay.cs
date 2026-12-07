@@ -73,14 +73,14 @@ namespace Vanth.EditorTools
             Block(side, "Sanctum_Far_Under", new Vector3(5, 12, 5), new Vector3(25f, 111f, 1284f), mDark, -1f, true, new Vector3(0, 23, 0));
 
             // Echoes. Inscriptions are the only story text in the game; one line each.
-            Echo(t, 0, new Vector3(24f, 301.3f, -20f), 1.8f, "They built upward when the ground began to forget.");
-            Echo(t, 1, new Vector3(10.6f, 290.3f, 138.5f), 1.8f, "Every structure here is a memory someone refused to let fall.");
-            Echo(t, 2, new Vector3(0f, 291.0f, 417.5f), 1.3f, "A Vanth does not keep the light. A Vanth only moves it.");
-            Echo(t, 3, new Vector3(-14f, 282.8f, 452f), 1.8f, "The clouds are not weather. They are everything no one carried.");
-            Echo(t, 4, FinFacePoint(fin1Path, 0.35f, +1f, 3f), 2.2f, "We lifted the city one name at a time. The names were the stone.");
-            Echo(t, 5, new Vector3(-89f, 192.3f, 900f), 1.8f, "Stillness is how things are lost here. Keep moving.");
-            Echo(t, 6, FinFacePoint(fin2Path, 0.55f, -1f, 3f), 2.2f, "When the last Vanth stops, the city sinks, and no one remembers it was here.");
-            Echo(t, 7, new Vector3(25f, 127.3f, 1284f), 1.8f, "You have carried this before. You will not remember. That is how it was meant to be.");
+            Echo(t, 0, new Vector3(24f, 301.3f, -20f), 1.8f, "Others stood here before you. Their lights went out one by one.");
+            Echo(t, 1, new Vector3(10.6f, 290.3f, 138.5f), 1.8f, "The stone remembers every soul that crossed it, and none of their names.");
+            Echo(t, 2, new Vector3(0f, 291.0f, 417.5f), 1.3f, "The light is not yours. It was given to you, and it can be taken.");
+            Echo(t, 3, new Vector3(-14f, 282.8f, 452f), 1.8f, "Below the clouds there is no floor. Only falling, and those who are still falling.");
+            Echo(t, 4, FinFacePoint(fin1Path, 0.35f, +1f, 3f), 2.2f, "No one built the citadel. It was here before the first soul, and it will be here after the last.");
+            Echo(t, 5, new Vector3(-89f, 192.3f, 900f), 1.8f, "Stillness is how souls are lost here. Keep moving.");
+            Echo(t, 6, FinFacePoint(fin2Path, 0.55f, -1f, 3f), 2.2f, "Beyond the last threshold, the firmament ends. No light has come back to say what lies past it.");
+            Echo(t, 7, new Vector3(25f, 127.3f, 1284f), 1.8f, "You have walked this path before. You will not remember. Perhaps that is mercy.");
 
             // The finale monolith gets a dark seam that ignites when the last vessel is lit.
             if (finaleMonolith != null)
@@ -184,13 +184,14 @@ namespace Vanth.EditorTools
             run.finaleSeams = finaleSeams;
             run.hints = new[]
             {
-                new RelayRun.Hint { centre = new Vector3(0, 301, 228), size = new Vector3(18, 8, 16), text = "LOW GATES AHEAD  ·  hold  CTRL / C  while running to slide under them" },
-                new RelayRun.Hint { centre = new Vector3(0, 287, 400), size = new Vector3(30, 8, 10), text = "jump at the lip of the ramp" },
-                new RelayRun.Hint { centre = new Vector3(0, 274, 586), size = new Vector3(18, 8, 14), text = "THE FIN  ·  drop onto its face, hold  A  or  D  into it, look along it  ·  SPACE kicks you off" },
-                new RelayRun.Hint { centre = new Vector3(-50, 198, 918), size = new Vector3(40, 8, 16), text = "the second fin begins below the edge" },
+                new RelayRun.Hint { centre = new Vector3(0, 301, 228), size = new Vector3(18, 8, 16), text = "hint.0" },
+                new RelayRun.Hint { centre = new Vector3(0, 287, 400), size = new Vector3(30, 8, 10), text = "hint.1" },
+                new RelayRun.Hint { centre = new Vector3(0, 274, 586), size = new Vector3(18, 8, 14), text = "hint.2" },
+                new RelayRun.Hint { centre = new Vector3(-50, 198, 918), size = new Vector3(40, 8, 16), text = "hint.3" },
             };
             var hud = systems.AddComponent<RelayHUD>();
             hud.run = run;
+            BuildFlowSystems(systems, player, run);
         }
 
         /// <summary>The ember you carry: a warm point light held low in front of the camera.</summary>

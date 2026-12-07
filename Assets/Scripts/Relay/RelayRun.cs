@@ -7,16 +7,18 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using Parkour.Player;
 using Vanth.Checkpoints;
+using Vanth.Flow;
 
 namespace Vanth.Relay
 {
     /// <summary>
     /// THE RELAY: the core loop of VANTH.
-    /// You carry an ember from one vessel (beacon) to the next. The ember burns down while you move;
-    /// reach the next vessel before it goes out and the vessel is lit, the next one wakes, and you get a
-    /// fresh ember. If it goes out (or you fall) you return to the last lit vessel and try that leg again.
-    /// Each leg is graded by time (Radiant / Bright / Dim) and personal bests are saved.
-    /// Hidden Echoes lengthen the ember and tell the story. Lighting the last vessel ends the run.
+    /// The soul carries an amber light from one beacon (vessel) to the next. The light burns down while you
+    /// move; reach the next beacon before it goes out and the beacon is lit, the next one wakes, and the
+    /// light is renewed. If it goes out (or you fall) you return to the last lit beacon and try that leg
+    /// again. Each leg is graded by time (Radiant / Bright / Dim) and personal bests are saved.
+    /// Hidden Echoes lengthen the light and tell the story. Lighting the last beacon ends the passage.
+    /// This component stays disabled until GameFlow starts play (menu and intro come first).
     /// </summary>
     [DefaultExecutionOrder(-30)] // after CheckpointManager (-40)
     public class RelayRun : MonoBehaviour
@@ -26,6 +28,7 @@ namespace Vanth.Relay
         {
             public Vector3 centre;
             public Vector3 size;
+            [Tooltip("Localization key (Loc), e.g. hint.0")]
             [TextArea] public string text;
         }
 
@@ -39,13 +42,15 @@ namespace Vanth.Relay
         public Volume postVolume;
         public Transform finaleMonolith;
         public Renderer[] finaleSeams;
+        [Tooltip("The sealed gate seams of the distant citadel: they answer at the end of the passage.")]
+        public Renderer[] citadelSeams;
 
-        [Header("Ember")]
-        [Tooltip("Ember life (s) for leg i: from vessel i to vessel i+1.")]
+        [Header("Amber light")]
+        [Tooltip("Light life (s) for leg i: from beacon i to beacon i+1.")]
         public float[] legLife = { 50f, 26f, 52f, 56f };
         [Tooltip("Radiant (best grade) time for leg i.")]
         public float[] legRadiant = { 26f, 10f, 23f, 20f };
-        [Tooltip("Each echo found adds this fraction to every ember's life.")]
+        [Tooltip("Each echo found adds this fraction to every leg's light.")]
         public float echoLifeBonus = 0.05f;
         [Tooltip("Below this fraction the world starts losing its colour.")]
         public float lowEmber = 0.35f;
@@ -53,21 +58,30 @@ namespace Vanth.Relay
         [Header("Hints (shown once per run when entered)")]
         public Hint[] hints;
 
+        [Tooltip("Beacon the passage starts from (set by GameFlow for Continue).")]
+        public int startLeg;
+
+        public const string ProgressKey = "VANTH.Progress.Leg";
+        /// <summary>The last lit beacon of an unfinished passage, or 0 if there is nothing to continue.</summary>
+        public static int SavedLeg => PlayerPrefs.GetInt(ProgressKey, 0);
+
         // ---- state (read by RelayHUD) ----
-        public int Leg { get; private set; }            // index of the last lit vessel
+        public int Leg { get; private set; }            // index of the last lit beacon
         public float Ember { get; private set; }
         public float EmberMax { get; private set; }
-        public float EmberFraction => EmberMax > 0f ? Mathf.Clamp01(Ember / EmberMax) : 0f;
+        public float EmberFraction => EmberMax > 0f ? Mathf.Clamp01(Ember / EmberMax) : 1f;
         public bool Burning { get; private set; }
         public bool Finished { get; private set; }
         public bool ShowResults { get; private set; }
         Vector3 resultsAnchor;
         public float LegTime { get; private set; }
         public float RunTime { get; private set; }
-        public int EchoesFound { get { int n = 0; foreach (var e in echoes) if (e != null && e.Collected) n++; return n; } }
+        public int EchoesFound { get { int n = 0; if (echoes != null) foreach (var e in echoes) if (e != null && e.Collected) n++; return n; } }
         public int EchoCount => echoes != null ? echoes.Length : 0;
         public float[] LegTimes { get; private set; }
-        public string[] LegGrades { get; private set; }
+        /// <summary>Grade per leg: 0 radiant, 1 bright, 2 dim, -1 not carried.</summary>
+        public int[] LegGradeIndex { get; private set; }
+        public string[] LegGrades { get { var s = new string[LegGradeIndex.Length]; for (int i = 0; i < s.Length; i++) s[i] = GradeName(LegGradeIndex[i]); return s; } }
         public float[] LegBests { get; private set; }
         public float BestRun { get; private set; }
         public bool NewBestRun { get; private set; }
@@ -75,7 +89,6 @@ namespace Vanth.Relay
         public string Message { get; private set; } = "";
         public string SubMessage { get; private set; } = "";
         public float MessageAlpha => Mathf.Clamp01(Mathf.Min((Time.time - messageStart) / 0.4f, (messageEnd - Time.time) / 0.8f));
-        public float TitleAlpha { get; private set; }
 
         float messageStart, messageEnd = -1f;
         Vector3 lastCentre;
@@ -84,13 +97,15 @@ namespace Vanth.Relay
         Vignette vignette;
         float baseSaturation, baseVignette, baseEmberRange;
 
-        public static readonly string[] Grades = { "RADIANT", "BRIGHT", "DIM" };
+        public static string GradeName(int g) => g < 0 ? "" : Loc.T($"grade.{Mathf.Clamp(g, 0, 2)}");
+        public static string VesselName(int i) => Loc.T($"vessel.{i}");
 
         void Start()
         {
             int legs = Mathf.Max(0, vessels.Length - 1);
             LegTimes = new float[legs];
-            LegGrades = new string[legs];
+            LegGradeIndex = new int[legs];
+            for (int i = 0; i < legs; i++) LegGradeIndex[i] = -1;
             LegBests = new float[legs];
             for (int i = 0; i < legs; i++) LegBests[i] = PlayerPrefs.GetFloat($"VANTH.BestLeg.{i}", 0f);
             BestRun = PlayerPrefs.GetFloat("VANTH.BestRun", 0f);
@@ -111,12 +126,13 @@ namespace Vanth.Relay
             }
             if (emberLight != null) baseEmberRange = emberLight.range;
 
-            Leg = 0;
+            Leg = Mathf.Clamp(startLeg, 0, vessels.Length - 2);
             for (int i = 0; i < vessels.Length; i++)
-                vessels[i].SetState(i == 0 ? Vessel.State.Lit : i == 1 ? Vessel.State.Target : Vessel.State.Dormant);
+                vessels[i].SetState(i <= Leg ? Vessel.State.Lit : i == Leg + 1 ? Vessel.State.Target : Vessel.State.Dormant);
+            if (Leg > 0 && checkpoints != null) checkpoints.ResumeFrom(Leg);
             ResetEmber();
             lastCentre = Centre();
-            StartCoroutine(TitleCard());
+            StartCoroutine(FirstPrompt());
         }
 
         void OnDestroy()
@@ -150,7 +166,7 @@ namespace Vanth.Relay
 
             if (!Finished)
             {
-                // The clock starts the moment you move: standing at a vessel to look around is free.
+                // The clock starts the moment you move: standing at a beacon to look around is free.
                 if (!Burning && player.HorizontalSpeed > 1.5f) Burning = true;
                 if (Burning)
                 {
@@ -161,17 +177,18 @@ namespace Vanth.Relay
                     {
                         Ember = 0f;
                         Burning = false;
-                        Say("THE LIGHT IS GONE", "returning to the last vessel");
+                        Say(Loc.T("msg.gone"), Loc.T("msg.gone.sub"));
+                        if (VanthAudio.Instance) VanthAudio.Instance.Gone();
                         checkpoints.Respawn();
                     }
                 }
             }
-            // The results fold away once you walk off: the city stays open to explore after the relay.
+            // The results fold away once you walk off: the world stays open to explore.
             if (ShowResults && (player.SimulatedPosition - resultsAnchor).sqrMagnitude > 10f * 10f) ShowResults = false;
             UpdateAtmosphere();
         }
 
-        // ---- ember feedback: the world drains of colour as the ember dies ----
+        // ---- feedback: the world drains of colour as the amber light dies ----
         void UpdateAtmosphere()
         {
             float f = Finished ? 1f : EmberFraction;
@@ -186,9 +203,10 @@ namespace Vanth.Relay
             }
             if (colorAdj != null) colorAdj.saturation.value = Mathf.Lerp(-85f, baseSaturation, low);
             if (vignette != null) vignette.intensity.value = Mathf.Lerp(0.48f, baseVignette, low);
+            if (VanthAudio.Instance) VanthAudio.Instance.SetDanger(1f - Mathf.Clamp01(f / 0.5f));
         }
 
-        // ---- vessels ----
+        // ---- beacons ----
         void OnCheckpoint(Checkpoint c)
         {
             if (Finished) return;
@@ -198,39 +216,43 @@ namespace Vanth.Relay
             int leg = k - 1;
             float time = LegTime;
             float frac = EmberFraction;
-            string grade = time <= legRadiant[Mathf.Clamp(leg, 0, legRadiant.Length - 1)] ? Grades[0] : frac >= 0.3f ? Grades[1] : Grades[2];
+            int grade = time <= legRadiant[Mathf.Clamp(leg, 0, legRadiant.Length - 1)] ? 0 : frac >= 0.3f ? 1 : 2;
             LegTimes[leg] = time;
-            LegGrades[leg] = grade;
+            LegGradeIndex[leg] = grade;
             bool best = LegBests[leg] <= 0f || time < LegBests[leg];
             if (best)
             {
                 LegBests[leg] = time;
                 PlayerPrefs.SetFloat($"VANTH.BestLeg.{leg}", time);
-                PlayerPrefs.Save();
             }
 
             for (int i = Leg + 1; i <= k; i++) vessels[i].SetState(Vessel.State.Lit);
             Leg = k;
+            if (VanthAudio.Instance) VanthAudio.Instance.Chime();
 
-            string sub = $"{FormatTime(time)}   ·   {grade}" + (best ? "   ·   NEW BEST" : $"   ·   best {FormatTime(LegBests[leg])}");
+            string sub = $"{FormatTime(time)}   ·   {GradeName(grade)}" + (best ? $"   ·   {Loc.T("msg.newbest")}" : $"   ·   {Loc.F("msg.best", FormatTime(LegBests[leg]))}");
+            string lit = Loc.F("msg.lit", VesselName(k));
             if (k == vessels.Length - 1)
             {
                 Finish();
-                Say($"{vessels[k].displayName} IS LIT", sub);
+                Say(lit, sub);
                 return;
             }
+            PlayerPrefs.SetInt(ProgressKey, k); // Continue resumes from here
+            PlayerPrefs.Save();
             vessels[k + 1].SetState(Vessel.State.Target);
             bool wasBurning = Burning;
             ResetEmber();
             Burning = wasBurning; // keep momentum: the next leg's clock runs straight on
-            Say($"{vessels[k].displayName} IS LIT", sub);
+            Say(lit, sub);
         }
 
         void OnRespawned()
         {
             if (Finished)
             {
-                // After the ending, R begins a new run.
+                // After the ending, R walks the passage again (straight into play, no menu).
+                GameFlow.QuickStartNextLoad = true;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
                 return;
             }
@@ -248,8 +270,10 @@ namespace Vanth.Relay
                 if (DistanceToSegment(e.transform.position, from, to) > e.radius) continue;
                 e.Collect();
                 float bonus = echoLifeBonus * EchoesFound * 100f;
-                Say($"“{e.inscription}”", $"ECHO {EchoesFound} / {EchoCount}   ·   the ember now burns {bonus:0}% longer", 7f);
-                // A found echo also strengthens the ember you are carrying right now.
+                string q = Loc.IsGeorgian ? $"„{Loc.T($"echo.{e.id}")}“" : $"“{Loc.T($"echo.{e.id}")}”";
+                Say(q, Loc.F("msg.echo.sub", EchoesFound, EchoCount, bonus.ToString("0")), 7f);
+                if (VanthAudio.Instance) VanthAudio.Instance.Shimmer();
+                // A found echo also strengthens the light you are carrying right now.
                 float newMax = LifeFor(Leg);
                 Ember += newMax - EmberMax;
                 EmberMax = newMax;
@@ -273,7 +297,7 @@ namespace Vanth.Relay
                 if (shownHints.Contains(i)) continue;
                 if (!new Bounds(hints[i].centre, hints[i].size).Contains(centre)) continue;
                 shownHints.Add(i);
-                if (Time.time > messageEnd - 1.5f) Say("", hints[i].text, 4.5f);
+                if (Time.time > messageEnd - 1.5f) Say("", Loc.T(hints[i].text), 4.5f);
             }
         }
 
@@ -283,7 +307,7 @@ namespace Vanth.Relay
             Finished = true;
             Burning = false;
             BestRun = PlayerPrefs.GetFloat("VANTH.BestRun", 0f);
-            // A run only counts as a record if every leg was carried (a skipped vessel leaves its leg untimed).
+            // A run only counts as a record if every leg was carried (a skipped or resumed leg is untimed).
             bool wholeRun = true;
             foreach (var lt in LegTimes) if (lt <= 0f) wholeRun = false;
             NewBestRun = wholeRun && (BestRun <= 0f || RunTime < BestRun);
@@ -293,6 +317,7 @@ namespace Vanth.Relay
                 PlayerPrefs.SetFloat("VANTH.BestRun", RunTime);
             }
             PlayerPrefs.SetInt("VANTH.Runs", PlayerPrefs.GetInt("VANTH.Runs", 0) + 1);
+            PlayerPrefs.DeleteKey(ProgressKey); // nothing left to continue
             PlayerPrefs.Save();
             foreach (var v in vessels) v.SetState(Vessel.State.Lit);
             StartCoroutine(Ending());
@@ -301,30 +326,17 @@ namespace Vanth.Relay
         IEnumerator Ending()
         {
             yield return new WaitForSeconds(4f);
-            // The monolith comes down to receive the light.
+            // The monolith comes down to receive the light, and far away the citadel answers.
             if (finaleMonolith != null)
             {
                 foreach (var b in finaleMonolith.GetComponentsInChildren<Behaviour>())
                     if (b.GetType().Name == "SlowFloat") b.enabled = false;
                 StartCoroutine(LowerMonolith(finaleMonolith, 46f, 16f));
             }
+            StartCoroutine(Glow(citadelSeams, 10f, 9f, new Color(3.6f, 1.45f, 0.4f), new Color(10f, 4.2f, 1.2f)));
             bool all = EchoesFound >= EchoCount && EchoCount > 0;
-            string[] lines = all
-                ? new[]
-                {
-                    "The monolith takes the light.",
-                    "Below the clouds, a city remembers itself for one more day.",
-                    "The stone opens. Inside: a pedestal, and the print of two hands.",
-                    "Your hands.",
-                    "You were never carrying the light. It was carrying you."
-                }
-                : new[]
-                {
-                    "The monolith takes the light.",
-                    "Below the clouds, a city remembers itself for one more day.",
-                    "The ember will gutter again. Someone will have to carry it.",
-                    $"{EchoCount - EchoesFound} echoes still wait in the stone."
-                };
+            var lines = new List<string> { Loc.T("end.0"), Loc.T("end.1"), Loc.T("end.2"), Loc.T("end.3") };
+            lines.Add(all ? Loc.T("end.all") : Loc.F("end.missing", EchoCount - EchoesFound));
             foreach (var l in lines)
             {
                 Say(l, "", 5.5f);
@@ -337,34 +349,39 @@ namespace Vanth.Relay
         IEnumerator LowerMonolith(Transform m, float drop, float duration)
         {
             Vector3 a = m.position, b = a + Vector3.down * drop;
-            var block = new MaterialPropertyBlock();
-            int baseColor = Shader.PropertyToID("_BaseColor"); // unlit HDR material
+            StartCoroutine(Glow(finaleSeams, 0f, duration, new Color(0.04f, 0.035f, 0.03f), new Color(4.2f, 1.9f, 0.6f) * 1.5f));
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
-                float k = Mathf.SmoothStep(0f, 1f, t / duration);
-                m.position = Vector3.Lerp(a, b, k);
-                if (finaleSeams != null)
-                    foreach (var seam in finaleSeams)
-                    {
-                        if (seam == null) continue;
-                        seam.GetPropertyBlock(block);
-                        block.SetColor(baseColor, Color.Lerp(new Color(0.04f, 0.035f, 0.03f), new Color(4.2f, 1.9f, 0.6f) * 1.5f, k));
-                        seam.SetPropertyBlock(block);
-                    }
+                m.position = Vector3.Lerp(a, b, Mathf.SmoothStep(0f, 1f, t / duration));
                 yield return null;
             }
         }
 
-        IEnumerator TitleCard()
+        static IEnumerator Glow(Renderer[] rs, float delay, float duration, Color from, Color to)
         {
-            for (float t = 0f; t < 6.5f; t += Time.deltaTime)
+            if (rs == null || rs.Length == 0) yield break;
+            if (delay > 0f) yield return new WaitForSeconds(delay);
+            var block = new MaterialPropertyBlock();
+            int baseColor = Shader.PropertyToID("_BaseColor"); // unlit HDR material
+            for (float t = 0f; t <= duration; t += Time.deltaTime)
             {
-                TitleAlpha = Mathf.Clamp01(Mathf.Min(t / 1.2f, (6.5f - t) / 1.5f));
-                if (player.HorizontalSpeed > 4f && t < 5f) t = 5f; // get out of the way once moving
+                Color c = Color.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / duration));
+                foreach (var r in rs)
+                {
+                    if (r == null) continue;
+                    r.GetPropertyBlock(block);
+                    block.SetColor(baseColor, c);
+                    r.SetPropertyBlock(block);
+                }
                 yield return null;
             }
-            TitleAlpha = 0f;
-            Say("", "Carry the ember to the next column of light before it fades.", 5f);
+        }
+
+        IEnumerator FirstPrompt()
+        {
+            yield return new WaitForSeconds(1.2f);
+            if (Leg == 0) Say("", Loc.T("msg.first"), 6f);
+            else Say(VesselName(Leg), Loc.T("msg.first"), 5f);
         }
 
         public void Say(string message, string sub, float duration = 4f)

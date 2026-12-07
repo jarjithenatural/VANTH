@@ -1,11 +1,12 @@
 using UnityEngine;
+using Vanth.Flow;
 
 namespace Vanth.Relay
 {
     /// <summary>
-    /// Minimal diegetic-leaning HUD: one thin ember line, the leg clock, vessel and echo counts,
-    /// centred messages (inscriptions, grades), the title card and the end-of-run results.
-    /// Everything else is told by the world (light columns, colour draining from the screen).
+    /// Minimal HUD: one thin amber line, the leg clock, beacon and echo counts, centred messages
+    /// (inscriptions, grades) and the end-of-passage results. Everything else is told by the world
+    /// (light columns, the held amber light, colour draining from the screen). All text is localized.
     /// </summary>
     public class RelayHUD : MonoBehaviour
     {
@@ -13,20 +14,44 @@ namespace Vanth.Relay
         public Color ember = new Color(1f, 0.64f, 0.32f, 1f);
         public Color pale = new Color(0.86f, 0.88f, 0.9f, 1f);
 
-        GUIStyle small, message, sub, title, titleSub, results;
+        GUIStyle small, smallRight, message, sub, results;
         float scale;
+        Language styledFor = (Language)(-1);
 
         void Styles()
         {
             float s = Screen.height / 1080f;
-            if (small != null && Mathf.Approximately(s, scale)) return;
+            if (small != null && Mathf.Approximately(s, scale) && styledFor == Loc.Current) return;
             scale = s;
-            small = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * s), alignment = TextAnchor.MiddleLeft };
-            message = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(30 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true, fontStyle = FontStyle.Italic };
-            sub = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(17 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(110 * s), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            titleSub = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleCenter };
-            results = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.UpperCenter, richText = true };
+            styledFor = Loc.Current;
+            Font display = VanthType.Get(VanthType.Kind.Display), text = VanthType.Get(VanthType.Kind.Text);
+            bool ka = Loc.IsGeorgian;
+            small = new GUIStyle(GUI.skin.label) { font = display, fontSize = Mathf.RoundToInt(15 * s), alignment = TextAnchor.MiddleLeft };
+            smallRight = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
+            message = new GUIStyle(GUI.skin.label) { font = text, fontSize = Mathf.RoundToInt((ka ? 27 : 30) * s), alignment = TextAnchor.MiddleCenter, wordWrap = true, fontStyle = ka ? FontStyle.Normal : FontStyle.Italic };
+            sub = new GUIStyle(GUI.skin.label) { font = display, fontSize = Mathf.RoundToInt(17 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            results = new GUIStyle(GUI.skin.label) { font = display, fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.UpperCenter, richText = true };
+        }
+
+        static Texture2D band;
+        /// <summary>A soft horizontal shade behind centred text, so pale words still read against bright sky.</summary>
+        static void Band(float y, float height, float alpha)
+        {
+            if (band == null)
+            {
+                band = new Texture2D(64, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                for (int j = 0; j < 32; j++)
+                    for (int i = 0; i < 64; i++)
+                    {
+                        float u = Mathf.Abs(i / 63f * 2f - 1f), v = Mathf.Abs(j / 31f * 2f - 1f);
+                        band.SetPixel(i, j, new Color(0f, 0f, 0f, (1f - u * u) * (1f - v * v)));
+                    }
+                band.Apply();
+            }
+            var old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha * 0.42f);
+            GUI.DrawTexture(new Rect(Screen.width * 0.08f, y, Screen.width * 0.84f, height), band);
+            GUI.color = old;
         }
 
         static void Shadowed(Rect r, string text, GUIStyle st, Color c)
@@ -41,19 +66,13 @@ namespace Vanth.Relay
 
         void OnGUI()
         {
-            if (run == null || run.player == null) return;
+            if (run == null || run.player == null || !run.isActiveAndEnabled || run.LegTimes == null) return;
+            if (GameFlow.Instance != null && GameFlow.Instance.HideHud) return;
             Styles();
             float w = Screen.width, h = Screen.height, s = scale;
             GUI.depth = 10;
 
-            // ---- title card ----
-            if (run.TitleAlpha > 0f)
-            {
-                Shadowed(new Rect(0, h * 0.30f, w, 140 * s), "V A N T H", title, new Color(pale.r, pale.g, pale.b, run.TitleAlpha));
-                Shadowed(new Rect(0, h * 0.30f + 130 * s, w, 40 * s), "carry the light", titleSub, new Color(ember.r, ember.g, ember.b, run.TitleAlpha));
-            }
-
-            // ---- ember line (bottom centre) ----
+            // ---- amber line (bottom centre) ----
             if (!run.Finished)
             {
                 float f = run.EmberFraction;
@@ -67,12 +86,11 @@ namespace Vanth.Relay
                 float fw = bw * f;
                 GUI.DrawTexture(new Rect(x + (bw - fw) * 0.5f, y, fw, bh), Texture2D.whiteTexture); // burns in from both ends
                 GUI.color = old;
-                Shadowed(new Rect(x, y - 26 * s, bw, 22 * s), "EMBER", small, new Color(ember.r, ember.g, ember.b, 0.8f));
-                var right = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
-                Shadowed(new Rect(x, y - 26 * s, bw, 22 * s), RelayRun.FormatTime(run.LegTime), right, new Color(pale.r, pale.g, pale.b, 0.8f));
+                Shadowed(new Rect(x, y - 26 * s, bw, 22 * s), Loc.T("hud.amber"), small, new Color(ember.r, ember.g, ember.b, 0.8f));
+                Shadowed(new Rect(x, y - 26 * s, bw, 22 * s), RelayRun.FormatTime(run.LegTime), smallRight, new Color(pale.r, pale.g, pale.b, 0.8f));
             }
 
-            // ---- vessels lit (top left) and echoes (top right) ----
+            // ---- beacons lit (top left) and echoes (top right) ----
             int nV = run.vessels.Length;
             for (int i = 0; i < nV; i++)
             {
@@ -83,13 +101,14 @@ namespace Vanth.Relay
                 GUI.DrawTexture(new Rect(32 * s + i * 22 * s, 34 * s, 10 * s, 10 * s), Texture2D.whiteTexture);
                 GUI.color = old;
             }
-            var rs = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
-            Shadowed(new Rect(w - 260 * s, 26 * s, 228 * s, 26 * s), $"ECHOES  {run.EchoesFound} / {run.EchoCount}", rs, new Color(pale.r, pale.g, pale.b, 0.7f));
+            Shadowed(new Rect(w - 360 * s, 26 * s, 328 * s, 26 * s), Loc.F("hud.echoes", run.EchoesFound, run.EchoCount), smallRight, new Color(pale.r, pale.g, pale.b, 0.7f));
 
             // ---- centred message ----
             float a = run.MessageAlpha;
             if (a > 0f)
             {
+                if (!string.IsNullOrEmpty(run.Message) || !string.IsNullOrEmpty(run.SubMessage))
+                    Band(h * 0.36f - 10 * s, 175 * s, a);
                 if (!string.IsNullOrEmpty(run.Message))
                     Shadowed(new Rect(w * 0.15f, h * 0.36f, w * 0.7f, 110 * s), run.Message, message, new Color(pale.r, pale.g, pale.b, a));
                 if (!string.IsNullOrEmpty(run.SubMessage))
@@ -101,22 +120,22 @@ namespace Vanth.Relay
             {
                 var old = GUI.color;
                 GUI.color = new Color(0.05f, 0.055f, 0.06f, 0.72f);
-                GUI.DrawTexture(new Rect(w * 0.32f, h * 0.2f, w * 0.36f, h * 0.6f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(w * 0.3f, h * 0.2f, w * 0.4f, h * 0.6f), Texture2D.whiteTexture);
                 GUI.color = old;
                 string hex = ColorUtility.ToHtmlStringRGB(ember);
                 var sb = new System.Text.StringBuilder();
-                sb.Append("<size=" + Mathf.RoundToInt(34 * s) + ">THE RELAY IS COMPLETE</size>\n\n");
+                sb.Append("<size=" + Mathf.RoundToInt(32 * s) + ">" + Loc.T("results.title") + "</size>\n\n");
                 for (int i = 0; i < run.LegTimes.Length; i++)
-                    sb.Append($"{run.vessels[i + 1].displayName}    {RelayRun.FormatTime(run.LegTimes[i])}    <color=#{hex}>{run.LegGrades[i]}</color>    <color=#888888>best {RelayRun.FormatTime(run.LegBests[i])}</color>\n");
-                sb.Append($"\nRUN    <color=#{hex}>{RelayRun.FormatTime(run.RunTime)}</color>" + (run.NewBestRun ? "    NEW BEST" : $"    best {RelayRun.FormatTime(run.BestRun)}") + "\n");
-                sb.Append($"ECHOES    {run.EchoesFound} / {run.EchoCount}\n\n");
-                sb.Append("<color=#888888>R  —  carry the light again</color>");
-                GUI.Label(new Rect(w * 0.32f, h * 0.24f, w * 0.36f, h * 0.55f), sb.ToString(), results);
+                    sb.Append($"{RelayRun.VesselName(i + 1)}    {RelayRun.FormatTime(run.LegTimes[i])}    <color=#{hex}>{RelayRun.GradeName(run.LegGradeIndex[i])}</color>    <color=#888888>{Loc.F("msg.best", RelayRun.FormatTime(run.LegBests[i]))}</color>\n");
+                sb.Append($"\n{Loc.T("results.run")}    <color=#{hex}>{RelayRun.FormatTime(run.RunTime)}</color>" + (run.NewBestRun ? $"    {Loc.T("msg.newbest")}" : $"    {Loc.F("msg.best", RelayRun.FormatTime(run.BestRun))}") + "\n");
+                sb.Append($"{Loc.T("results.echoes")}    {run.EchoesFound} / {run.EchoCount}\n\n");
+                sb.Append($"<color=#888888>{Loc.T("results.again")}</color>");
+                GUI.Label(new Rect(w * 0.3f, h * 0.24f, w * 0.4f, h * 0.55f), sb.ToString(), results);
             }
             else if (run.Finished && run.MessageAlpha <= 0f)
             {
                 // Results dismissed by walking away: a quiet footer while the player explores.
-                Shadowed(new Rect(w * 0.2f, h - 60 * s, w * 0.6f, 30 * s), $"THE RELAY IS COMPLETE   ·   {RelayRun.FormatTime(run.RunTime)}   ·   R  —  carry the light again", sub, new Color(0.75f, 0.75f, 0.75f, 0.8f));
+                Shadowed(new Rect(w * 0.15f, h - 60 * s, w * 0.7f, 30 * s), Loc.F("results.footer", RelayRun.FormatTime(run.RunTime)), sub, new Color(0.75f, 0.75f, 0.75f, 0.8f));
             }
         }
     }

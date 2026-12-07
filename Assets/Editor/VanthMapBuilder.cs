@@ -98,6 +98,7 @@ namespace Vanth.EditorTools
                 BuildNearArchitecture();
                 BuildFloatingFragments();
                 BuildDistant();
+                BuildCitadel();
 
                 EditorUtility.DisplayProgressBar("VANTH", "Clouds and atmosphere...", 0.8f);
                 BuildClouds();
@@ -1062,6 +1063,7 @@ namespace Vanth.EditorTools
             mWarm = Lit("V_Concrete_Warm", lit, texB, nB, new Color(0.86f, 0.845f, 0.82f), 0.09f, 0.1f, 0.35f);
             mSurf = Lit("V_Concrete_SurfFin", lit, texC, nC, new Color(1.05f, 1.06f, 1.08f), 0.2f, 0.28f, 0.6f);
             mRecess = Lit("V_Recess", lit, texB, nB, new Color(0.16f, 0.17f, 0.18f), 0.2f, 0.05f, 0.3f);
+            mCitadel = Lit("V_Concrete_Citadel", lit, texB, nB, new Color(0.3f, 0.31f, 0.33f), 0.07f, 0.08f, 0.35f);
             mSteel = Lit("V_Steel", lit, texM, nM, Color.white, 0.5f, 0.35f, 1f);
             if (mSteel.HasProperty("_Metallic")) mSteel.SetFloat("_Metallic", 0.6f);
 

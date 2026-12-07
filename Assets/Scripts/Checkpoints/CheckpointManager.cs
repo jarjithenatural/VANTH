@@ -102,6 +102,23 @@ namespace Vanth.Checkpoints
             }
         }
 
+        /// <summary>Continue a saved passage: every checkpoint up to index counts as reached, and the player stands at it.</summary>
+        public void ResumeFrom(int index)
+        {
+            Checkpoint target = null;
+            foreach (var c in checkpoints)
+            {
+                if (c == null || c.index > index) continue;
+                if (!c.IsActivated) c.Activate();
+                if (target == null || c.index > target.index) target = c;
+            }
+            if (target == null) return;
+            Current = target;
+            var sp = Current.SpawnTransform;
+            player.Teleport(sp.position, sp.rotation, true);
+            lastCentre = PlayerCentre();
+        }
+
         public void Respawn()
         {
             if (Current == null || respawning) return;
