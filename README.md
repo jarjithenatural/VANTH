@@ -61,9 +61,33 @@ While a slot is empty, an installed Windows font is borrowed at runtime as a dev
 
 ### The citadel
 
-A monumental dark keep stands left of the route, about 1.1 km from the start and 0.4 to 0.5 km from the fins and the Sanctum. It is visible from the menu and from most of the passage, and dominates the skyline from the fins onward. Its sealed gate holds one vertical seam of amber light, which brightens when the passage ends. A broken causeway reaches from the gate toward the route and stops in the air.
+A monumental dark keep stands left of the route, about 1.1 km from the start and 0.4 to 0.5 km from the fins and the Sanctum. It is visible from the menu and from most of the passage, and dominates the skyline from the fins onward. Its sealed gate holds one vertical seam of amber light: it wakes when the Sanctum is lit and flares when you reach the gate. A broken causeway reaches from the gate toward the route; the approach (below) bridges its gaps.
 
-The citadel cannot be entered yet. It has no interior, the gate doors are solid, its nearest surface is more than 100 m from any route geometry, and an invisible sealed volume (`SealedVolume`) returns the player to their checkpoint if they ever reach its airspace.
+You can reach the gate but not go inside. The forecourt in front of the doors and the causeway are open. The keep has no interior and its doors are solid. Two invisible sealed boxes (`SealedVolume`) cover the keep (everything behind the doors, at any height) and the podium below the terrace. Entering either returns you to your checkpoint, whatever your speed.
+
+## The approach to the citadel
+
+From the Sanctum the map continues west and south to the citadel's gate. It keeps the same materials, light, fog and clouds as the first half. Difficulty rises along the way, and every route has been completed by an input-only bot (`AgentScripts/RouteBot.cs`).
+
+- **9 The Narrows.** A 3 m bridge with two low yokes: slide under them.
+- **10 The Court (vessel 5).** Three ways on:
+  - **A, the Low Gallery.** A slide ramp leads into a roofed gallery with three 1.2 m beams. A 14 m gap waits at its mouth: a running jump falls short, a slide carries you over. Then stepping stones, the narrow Ward passage under a sheer slab, and a lift up 19 m.
+  - **B, the High Blades.** A 3.6 m wall-jump chimney leads to a 1.4 m high line, then the Cleft: a 20 m gap between two walls, crossed by kicking from wall to wall. Rising beams follow. It is faster than A but harder.
+  - **C, the Overlook.** A dead end. Two narrow spans lead to a platform with an unlit basin and a tall stele, facing the citadel. Return the way you came.
+- **14 The Hinge (vessel 6).**
+- **15 The Drift.** Unstable stones that sink and tilt under you, then a ferry across the gulf between the Ward and the citadel's podium, then more stones, some sliding as you stand.
+- **16 The Cairn.** Three ways on:
+  - **The Spur.** A dead end: a bridge built toward the gate that breaks off, pointing at it.
+  - **The Low Way.** Stepping stones, then a long bridge with two low slabs to slide under.
+  - **The Stack.** A tower climb: 17 spiral steps, a wall-jump chimney to the top, then a high walkway down.
+- **20 The Junction.** The Low Way and the Stack meet here.
+- **21 The Last Bridge.** Two spans with low slabs.
+- **22 The Last Landing (vessel 7).**
+- **23 The broken causeway.** Unstable stones, a lift, and stones across the causeway's old gaps. It leads to the gate forecourt: **The Sealed Gate (vessel 8)**, the end of the passage.
+
+There are no arrows: light, the vessel columns and the citadel itself show the way. The citadel is hidden behind the Ward and the Court's masses, then grows from the Hinge onward until it fills the view at the Last Landing.
+
+A small line in the top-left corner, *Find your way to the Citadel.*, stays visible throughout play until the passage ends.
 
 ## The loop
 
@@ -79,9 +103,10 @@ The citadel cannot be entered yet. It has no interior, the gate doors are solid,
 4. **Step off the line.** Echoes sit just off the optimal route: behind a wall, on a ledge you must walk off, at the peak of a well-timed kicker jump, beside the surf line on a fin, or on a fragment across a gap.
    - Each echo is saved permanently and makes the light burn 5% longer on every future run.
    - Exploring makes speedrunning easier, and speedrunning teaches the routes you need to explore.
-5. **The ending (for now).** When the Sanctum is lit, the hovering monolith descends to receive the light, its seams ignite, the citadel's gate seam answers, and a closing text plays: the way inside is not yet open. The text changes once all eight echoes are found.
+5. **The Sanctum.** When the Sanctum is lit, the hovering monolith descends to receive the light and its seams ignite. Far away, the citadel's gate seam answers and the way to it opens. The amber light waits here until you move again.
+6. **The ending (for now).** At the sealed gate the seam flares under your hand and a closing text plays: the way inside is not yet open. The text changes once all eight echoes are found.
    - The results panel then folds away when you walk off, so you can keep exploring.
-   - **R** begins a new run.
+   - After the ending, a fall (or the seal) returns you to the gate. **R** begins a new run.
 
 | Vessel | Leg | Movement tested |
 |---|---|---|
@@ -90,6 +115,10 @@ The citadel cannot be entered yet. It has no interior, the gate doors are solid,
 | 2 The Plinth | broken causeway | jump fragment to fragment |
 | 3 The First Fin | stepped climb and Fin 1 | climb, long surf |
 | 4 The Sanctum | Fin 2 | surf, jump-off |
+| 5 The Court | the Narrows | slide under yokes, narrow bridge |
+| 6 The Hinge | Low Gallery, High Blades (or the Overlook dead end) | slide, momentum gap, wall-jump climb, wall kicks, lift |
+| 7 The Last Landing | the Drift, then the Low Way or the Stack (or the Spur dead end) | unstable stones, ferry, slide bridge, tower climb |
+| 8 The Sealed Gate | the broken causeway | unstable stones, lift, precise gaps |
 
 ## Controls
 
@@ -110,8 +139,15 @@ Source-style movement with a collide-and-slide motor (`Assets/Parkour_Stage1_Mov
 
 - **Run:** 13 m/s top speed, with snappy acceleration and stops.
 - **Slide:** hold crouch above 7 m/s.
-  - You get a boost to at most 22 m/s, with low friction, and slopes speed you up.
+  - The slide keeps your running speed and builds up over 0.18 s to +6 m/s (13 → about 19 m/s; at most 24), with low friction, and slopes speed you up. The boost recharges after 0.9 s, so slide, stand, slide again carries speed down a long passage.
   - The body drops to 0.9 m so you fit under the 1.2 m gates.
+  - Jump straight out of a slide: you keep the slide's speed.
+- **Wall jump:** in the air, press jump next to a wall.
+  - You are pushed away from the wall at 6.5 m/s, upward at 8 m/s, and 2 m/s in the direction you are steering along it. Your speed along the wall is kept.
+  - For 0.35 s afterwards your air control is stronger, so you can line up the next wall.
+  - Chain between different walls freely. The same wall cannot be used twice in a row (anything within 35° of the last wall counts as the same), and there is a 0.2 s cooldown between kicks. Landing resets both.
+  - Only near-vertical faces count: floors, ceilings and surf fins don't.
+- **Moving platforms** (`MovingPlatform`): lifts and the ferry carry you, and jumping off one keeps its motion. Unstable stones dip when you land, sink and tilt toward your weight, sometimes slide while you stand on them, and settle when you leave.
 - **Air strafe:** turn the mouse while holding A or D in the air to gain speed.
 - **Surf (triangular fins):** the fins carry a `SurfSurface` component. While you ride one:
   - The part of gravity that pulls you down the face is halved, while the part that presses you into the face stays full, so you stay glued to it.
@@ -138,7 +174,7 @@ The fall-through was caused by the project's physics integration being set to **
 
 The whole map is generated from code, with no imported art:
 
-- **VANTH > Build Suspended Map** (`Assets/Editor/VanthMapBuilder.cs`, `VanthMapBuilder.Relay.cs` and `VanthMapBuilder.Citadel.cs`) regenerates:
+- **VANTH > Build Suspended Map** (`Assets/Editor/VanthMapBuilder.cs`, `VanthMapBuilder.Relay.cs`, `VanthMapBuilder.Citadel.cs` and `VanthMapBuilder.Approach.cs`) regenerates:
   - the scene
   - meshes, materials and prefabs in `Assets/VANTH_Map/`
   - the vessels, echoes and relay systems
@@ -157,7 +193,10 @@ The whole map is generated from code, with no imported art:
 - `Assets/Scenes/`: `VANTH_Suspended` (main), plus the older test scenes.
 - `AgentScripts/`: editor automation for play-testing through the Unity pipeline CLI. It is kept outside `Assets/` so it is not compiled into the game.
   - `PlayTest.cs`: bots for run, slide, jump and surf.
-  - `RelayBot.cs`: a full no-teleport playthrough of the relay.
+  - `RelayBot.cs`: a full no-teleport playthrough of the relay up to the Sanctum.
+  - `RouteBot.cs`: drives every route of the approach (`ApproachCourse`), including dead ends and the way back. It runs, slides, wall-jumps, kicks across the Cleft and rides the platforms. Pass `chain = true` to play the routes back to back with the relay live.
+  - `ApproachChecks.cs`: wall-jump rules, slide build-up, platform carry, unstable stones and the seal.
+  - `cycle.sh`: recompile, rebuild the map and start a run.
   - `Stress.cs`: the collision stress test.
   - `EchoTest.cs`: checks that echoes have clearance and can be picked up.
   - `FlowTest.cs`: menu, settings, language, glyph coverage, intro, sensitivity, pause, persistence and citadel tests. The game now starts in the menu, so run `FlowTest.QuickPlay` before the gameplay bots.

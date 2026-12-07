@@ -72,7 +72,7 @@ namespace Vanth.Checkpoints
             lastCentre = centre;
 
             if (respawning) return;
-            if (input != null && input.ConsumeRestart()) Respawn();
+            if (input != null && input.ConsumeRestart()) Respawn(requested: true);
             else if (player.SimulatedPosition.y < fallHeight) Respawn();
             else if (fallDepthBelowCheckpoint > 0f && Current != null
                      && player.SimulatedPosition.y < Current.SpawnTransform.position.y - fallDepthBelowCheckpoint) Respawn();
@@ -119,9 +119,15 @@ namespace Vanth.Checkpoints
             lastCentre = PlayerCentre();
         }
 
-        public void Respawn()
+        /// <summary>True while the current respawn was asked for by the player (R), not caused by a fall or the seal.</summary>
+        public bool RespawnRequested { get; private set; }
+
+        public void Respawn() => Respawn(false);
+
+        public void Respawn(bool requested)
         {
             if (Current == null || respawning) return;
+            RespawnRequested = requested;
             RespawnCount++;
             if (fader != null && fadeOutTime + fadeInTime > 0f)
             {

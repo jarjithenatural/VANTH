@@ -5,7 +5,7 @@ using UnityEngine;
 using Parkour.Player;
 using Vanth.Relay;
 
-/// Plays the whole relay from the spawn to the Sanctum with real inputs only (no teleports):
+/// Plays the original relay from the spawn to the Sanctum (stopLeg 4; the approach to the citadel is RouteBot's) with real inputs only (no teleports):
 /// run, slide, jump, climb, surf, surf. Reports every vessel lit, times, grades and failures.
 public static class RelayBot
 {
@@ -29,7 +29,7 @@ public static class RelayBot
         return p.x;
     }
 
-    public static async Task<string> Play(float timeout = 200f, bool resetEchoes = false)
+    public static async Task<string> Play(float timeout = 200f, bool resetEchoes = false, int stopLeg = 4)
     {
         pm = Object.FindAnyObjectByType<PlayerMovement>(); ir = pm.GetComponent<PlayerInputReader>();
         var run = Object.FindAnyObjectByType<RelayRun>();
@@ -45,7 +45,7 @@ public static class RelayBot
             var sp = cm.checkpoints[0].SpawnTransform;
             pm.Teleport(sp.position, sp.rotation);
             float t0 = Time.time;
-            while (Time.time - t0 < timeout && !run.Finished)
+            while (Time.time - t0 < timeout && !run.Finished && run.Leg < stopLeg)
             {
                 await Frame();
                 var p = pm.SimulatedPosition; var v = pm.Velocity; var hv = new Vector3(v.x, 0, v.z);
@@ -83,7 +83,7 @@ public static class RelayBot
                 if (run.Message != lastMsg && !string.IsNullOrEmpty(run.Message)) { lastMsg = run.Message; sb.Append($"[{Time.time - t0:0.0}s] {run.Message} {run.SubMessage}\n"); }
                 if (cm.RespawnCount != startRespawns + respawns) { respawns++; sb.Append($"[{Time.time - t0:0.0}s] RESPAWN #{respawns} near ({p.x:0},{p.y:0},{p.z:0}) ember {run.EmberFraction:0.00}\n"); }
             }
-            sb.Append(run.Finished ? $"FINISHED run {RelayRun.FormatTime(run.RunTime)} in {Time.time - t0:0.0}s, respawns {respawns}, guard trips {pm.TunnelGuardTrips}\n" : $"NOT FINISHED (leg {run.Leg}) at {pm.SimulatedPosition}\n");
+            sb.Append(run.Finished || run.Leg >= stopLeg ? $"FINISHED run {RelayRun.FormatTime(run.RunTime)} in {Time.time - t0:0.0}s, respawns {respawns}, guard trips {pm.TunnelGuardTrips}\n" : $"NOT FINISHED (leg {run.Leg}) at {pm.SimulatedPosition}\n");
             for (int i = 0; i < run.LegTimes.Length; i++) sb.Append($"leg {i}: {RelayRun.FormatTime(run.LegTimes[i])} {run.LegGrades[i]}  (life {run.legLife[i]}s, radiant {run.legRadiant[i]}s)\n");
         }
         finally { SetInput(Vector2.zero, false, false); ir.enabled = true; }

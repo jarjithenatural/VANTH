@@ -142,6 +142,13 @@ namespace Vanth.EditorTools
             var seal = citadelRoot.gameObject.AddComponent<SealedVolume>();
             seal.checkpoints = Object.FindAnyObjectByType<CheckpointManager>();
             seal.player = player.transform;
+            // Sealed: the keep (and everything behind its front face) and the podium below the terrace.
+            // Open: the terrace forecourt in front of the doors, and the causeway that leads to it.
+            seal.boxes = new[]
+            {
+                new SealedVolume.Box { centre = new Vector3(0f, 0f, -86.5f), halfExtents = new Vector3(215f, 1000f, 173.5f) },
+                new SealedVolume.Box { centre = new Vector3(0f, -411.5f, 151f), halfExtents = new Vector3(215f, 588.5f, 64f) },
+            };
 
             systems.AddComponent<VanthType>();
 

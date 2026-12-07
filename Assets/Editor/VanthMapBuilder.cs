@@ -103,6 +103,7 @@ namespace Vanth.EditorTools
                 EditorUtility.DisplayProgressBar("VANTH", "Clouds and atmosphere...", 0.8f);
                 BuildClouds();
                 BuildAtmosphere();
+                BuildApproach();
                 BuildPlayerAndSystems(settings);
 
                 EditorSceneManager.MarkSceneDirty(scene);

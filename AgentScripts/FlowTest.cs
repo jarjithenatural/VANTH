@@ -262,7 +262,7 @@ public static class FlowTest
         var cm = UnityEngine.Object.FindAnyObjectByType<Vanth.Checkpoints.CheckpointManager>();
         var pm = GameFlow.Instance.player;
         int t0 = s.Turnbacks;
-        var gate = s.transform.TransformPoint(new Vector3(0f, 400f, 200f)); // open air before the keep, above any fall threshold
+        var gate = s.transform.TransformPoint(new Vector3(0f, 400f, 0f)); // high above the keep (sealed at any height); the forecourt before the doors is open
         pm.Teleport(gate, pm.transform.rotation, true);
         await Real(1.0f);
         float d = Vector3.Distance(pm.transform.position, cm.Current.SpawnTransform.position);

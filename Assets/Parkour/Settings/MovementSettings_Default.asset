@@ -48,12 +48,25 @@ MonoBehaviour:
   surfJumpUpPush: 0.55
   slideStartSpeed: 7
   slideStopSpeed: 4.5
-  slideFriction: 0.15
-  slideBoost: 4.5
-  slideBoostMaxSpeed: 22
+  slideFriction: 0.12
+  slideBoost: 6
+  slideBoostMaxSpeed: 24
   slideBoostCooldown: 0.9
   slideTurnRate: 140
   slideBrakeFriction: 3
   slideSteerAcceleration: 6
   slideGravityScale: 1.6
+  slideBoostRampTime: 0.18
+  wallJumpEnabled: 1
+  wallJumpReach: 0.55
+  wallJumpUpSpeed: 8
+  wallJumpPush: 6.5
+  wallJumpForwardBoost: 2
+  wallJumpKeepAlongWall: 1
+  wallJumpAirBoostTime: 0.35
+  wallJumpAirBoostCap: 5
+  wallJumpCooldown: 0.2
+  wallJumpSameWallAngle: 35
+  wallJumpBufferTime: 0.15
+  wallMaxNormalY: 0.25
   crouchJumpLiftsFeet: 1

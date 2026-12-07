@@ -175,8 +175,8 @@ namespace Vanth.EditorTools
             vessels.Sort((a, b) => a.index.CompareTo(b.index));
             run.vessels = vessels.ToArray();
             run.echoes = echoes.ToArray();
-            run.legLife = new[] { 50f, 26f, 52f, 56f };
-            run.legRadiant = new[] { 26f, 10f, 23f, 20f }; // just under a clean bot run: RADIANT needs real skill
+            run.legLife = new[] { 50f, 26f, 52f, 56f, 30f, 90f, 120f, 75f };
+            run.legRadiant = new[] { 26f, 10f, 23f, 20f, 5.5f, 13f, 33f, 19f }; // just under a clean bot run: RADIANT needs real skill
             run.echoLifeBonus = 0.05f;
             run.emberLight = player.transform.Find("CameraPivot/EmberLight")?.GetComponent<Light>();
             run.postVolume = Object.FindAnyObjectByType<Volume>();
@@ -188,6 +188,9 @@ namespace Vanth.EditorTools
                 new RelayRun.Hint { centre = new Vector3(0, 287, 400), size = new Vector3(30, 8, 10), text = "hint.1" },
                 new RelayRun.Hint { centre = new Vector3(0, 274, 586), size = new Vector3(18, 8, 14), text = "hint.2" },
                 new RelayRun.Hint { centre = new Vector3(-50, 198, 918), size = new Vector3(40, 8, 16), text = "hint.3" },
+                new RelayRun.Hint { centre = new Vector3(-94, 127, 1222), size = new Vector3(8, 8, 12), text = "hint.4" },
+                new RelayRun.Hint { centre = new Vector3(-172, 141, 1116), size = new Vector3(20, 8, 6), text = "hint.5" },
+                new RelayRun.Hint { centre = new Vector3(-62, 127, 1205), size = new Vector3(10, 8, 8), text = "hint.6" },
             };
             var hud = systems.AddComponent<RelayHUD>();
             hud.run = run;

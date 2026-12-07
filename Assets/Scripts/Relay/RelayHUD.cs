@@ -101,6 +101,9 @@ namespace Vanth.Relay
                 GUI.DrawTexture(new Rect(32 * s + i * 22 * s, 34 * s, 10 * s, 10 * s), Texture2D.whiteTexture);
                 GUI.color = old;
             }
+            // The objective: one quiet line under the beacons, for as long as the way is still ahead.
+            if (!run.Finished)
+                Shadowed(new Rect(32 * s, 52 * s, 420 * s, 22 * s), Loc.T("obj.citadel"), small, new Color(pale.r, pale.g, pale.b, 0.62f));
             Shadowed(new Rect(w - 360 * s, 26 * s, 328 * s, 26 * s), Loc.F("hud.echoes", run.EchoesFound, run.EchoCount), smallRight, new Color(pale.r, pale.g, pale.b, 0.7f));
 
             // ---- centred message ----

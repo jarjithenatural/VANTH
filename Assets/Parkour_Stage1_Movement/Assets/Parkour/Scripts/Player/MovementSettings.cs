@@ -108,6 +108,34 @@ namespace Parkour.Player
         public float slideSteerAcceleration = 6f;
         [Tooltip("How strongly slopes speed you up (downhill) or slow you down (uphill) while sliding.")]
         public float slideGravityScale = 1.6f;
+        [Tooltip("The slide boost is applied over this many seconds instead of in one tick, so the surge feels like acceleration, not a teleport.")]
+        public float slideBoostRampTime = 0.18f;
+
+        [Header("Wall Jump")]
+        [Tooltip("Allow jumping off vertical walls while airborne.")]
+        public bool wallJumpEnabled = true;
+        [Tooltip("How far (m) beyond the capsule a wall may be and still be jumped off.")]
+        public float wallJumpReach = 0.55f;
+        [Tooltip("Upward speed (m/s) after a wall jump. Replaces any downward speed; a normal jump is ~7.5.")]
+        public float wallJumpUpSpeed = 8f;
+        [Tooltip("Speed (m/s) pushed straight out from the wall.")]
+        public float wallJumpPush = 6.5f;
+        [Tooltip("Extra speed (m/s) added along the wall toward where you are steering (or along your travel).")]
+        public float wallJumpForwardBoost = 2f;
+        [Tooltip("Fraction of the speed you had ALONG the wall that is kept through the jump.")]
+        [Range(0f, 1f)] public float wallJumpKeepAlongWall = 1f;
+        [Tooltip("For this long after a wall jump, air control is stronger (like leaping off a rooftop).")]
+        public float wallJumpAirBoostTime = 0.35f;
+        [Tooltip("Air speed cap during that boost (normal air cap is airSpeedCap).")]
+        public float wallJumpAirBoostCap = 5f;
+        [Tooltip("Minimum seconds between two wall jumps.")]
+        public float wallJumpCooldown = 0.2f;
+        [Tooltip("A wall whose facing is within this angle of the LAST wall you jumped off can't be used again until you land. Stops climbing one wall forever; alternate between facing walls instead.")]
+        public float wallJumpSameWallAngle = 35f;
+        [Tooltip("A jump pressed this long before reaching a wall still fires when you get there.")]
+        public float wallJumpBufferTime = 0.15f;
+        [Tooltip("Faces steeper than this (|normal.y| below it) count as walls.")]
+        [Range(0f, 0.5f)] public float wallMaxNormalY = 0.25f;
 
         [Header("Crouch")]
         [Tooltip("Crouching in the air pulls your feet up (your eyes stay put), so crouch-jumps clear higher ledges.")]

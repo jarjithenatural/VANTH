@@ -47,9 +47,9 @@ namespace Vanth.Relay
 
         [Header("Amber light")]
         [Tooltip("Light life (s) for leg i: from beacon i to beacon i+1.")]
-        public float[] legLife = { 50f, 26f, 52f, 56f };
+        public float[] legLife = { 50f, 26f, 52f, 56f, 30f, 90f, 120f, 75f };
         [Tooltip("Radiant (best grade) time for leg i.")]
-        public float[] legRadiant = { 26f, 10f, 23f, 20f };
+        public float[] legRadiant = { 26f, 10f, 23f, 20f, 5.5f, 13f, 33f, 19f };
         [Tooltip("Each echo found adds this fraction to every leg's light.")]
         public float echoLifeBonus = 0.05f;
         [Tooltip("Below this fraction the world starts losing its colour.")]
@@ -57,6 +57,9 @@ namespace Vanth.Relay
 
         [Header("Hints (shown once per run when entered)")]
         public Hint[] hints;
+
+        [Tooltip("The beacon beside the monolith: lighting it lowers the monolith and wakes the citadel's seam (the passage goes on).")]
+        public int sanctumVessel = 4;
 
         [Tooltip("Beacon the passage starts from (set by GameFlow for Continue).")]
         public int startLeg;
@@ -130,6 +133,7 @@ namespace Vanth.Relay
             for (int i = 0; i < vessels.Length; i++)
                 vessels[i].SetState(i <= Leg ? Vessel.State.Lit : i == Leg + 1 ? Vessel.State.Target : Vessel.State.Dormant);
             if (Leg > 0 && checkpoints != null) checkpoints.ResumeFrom(Leg);
+            if (Leg >= sanctumVessel) SanctumMoment(instant: true); // resumed past the Sanctum: the world stays as it was left
             ResetEmber();
             lastCentre = Centre();
             StartCoroutine(FirstPrompt());
@@ -227,6 +231,7 @@ namespace Vanth.Relay
             }
 
             for (int i = Leg + 1; i <= k; i++) vessels[i].SetState(Vessel.State.Lit);
+            bool passedSanctum = Leg < sanctumVessel && k >= sanctumVessel;
             Leg = k;
             if (VanthAudio.Instance) VanthAudio.Instance.Chime();
 
@@ -238,12 +243,13 @@ namespace Vanth.Relay
                 Say(lit, sub);
                 return;
             }
+            if (passedSanctum) SanctumMoment(instant: false);
             PlayerPrefs.SetInt(ProgressKey, k); // Continue resumes from here
             PlayerPrefs.Save();
             vessels[k + 1].SetState(Vessel.State.Target);
             bool wasBurning = Burning;
             ResetEmber();
-            Burning = wasBurning; // keep momentum: the next leg's clock runs straight on
+            Burning = wasBurning && !passedSanctum; // keep momentum: the next leg's clock runs straight on (but the Sanctum is a pause: watch it)
             Say(lit, sub);
         }
 
@@ -252,6 +258,8 @@ namespace Vanth.Relay
             if (Finished)
             {
                 // After the ending, R walks the passage again (straight into play, no menu).
+                // A fall, or the seal turning you back from the keep, just returns you to the gate.
+                if (checkpoints != null && !checkpoints.RespawnRequested) return;
                 GameFlow.QuickStartNextLoad = true;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
                 return;
@@ -323,19 +331,47 @@ namespace Vanth.Relay
             StartCoroutine(Ending());
         }
 
-        IEnumerator Ending()
+        // ---- the Sanctum: the monolith takes the light, the citadel answers, and the way to it opens ----
+        bool sanctumDone;
+        static readonly Color SeamDim = new Color(3.6f, 1.45f, 0.4f), SeamAwake = new Color(10f, 4.2f, 1.2f), SeamFlare = new Color(16f, 7f, 2f);
+
+        void SanctumMoment(bool instant)
         {
-            yield return new WaitForSeconds(4f);
-            // The monolith comes down to receive the light, and far away the citadel answers.
+            if (sanctumDone) return;
+            sanctumDone = true;
             if (finaleMonolith != null)
             {
                 foreach (var b in finaleMonolith.GetComponentsInChildren<Behaviour>())
                     if (b.GetType().Name == "SlowFloat") b.enabled = false;
-                StartCoroutine(LowerMonolith(finaleMonolith, 46f, 16f));
             }
-            StartCoroutine(Glow(citadelSeams, 10f, 9f, new Color(3.6f, 1.45f, 0.4f), new Color(10f, 4.2f, 1.2f)));
+            if (instant)
+            {
+                if (finaleMonolith != null) finaleMonolith.position += Vector3.down * 46f;
+                StartCoroutine(Glow(finaleSeams, 0f, 0.01f, new Color(4.2f, 1.9f, 0.6f) * 1.5f, new Color(4.2f, 1.9f, 0.6f) * 1.5f));
+                StartCoroutine(Glow(citadelSeams, 0f, 0.01f, SeamAwake, SeamAwake));
+                return;
+            }
+            StartCoroutine(SanctumLines());
+        }
+
+        IEnumerator SanctumLines()
+        {
+            if (finaleMonolith != null) StartCoroutine(LowerMonolith(finaleMonolith, 46f, 16f));
+            StartCoroutine(Glow(citadelSeams, 6f, 9f, SeamDim, SeamAwake));
+            yield return new WaitForSeconds(4.2f);
+            Say(Loc.T("end.0"), "", 5f);
+            yield return new WaitForSeconds(5.6f);
+            Say(Loc.T("end.1"), Loc.T("obj.citadel"), 5.5f);
+        }
+
+        IEnumerator Ending()
+        {
+            if (!sanctumDone) SanctumMoment(instant: true);
+            yield return new WaitForSeconds(4f);
+            // At the sealed gate: the seam flares under your hand.
+            StartCoroutine(Glow(citadelSeams, 0f, 6f, SeamAwake, SeamFlare));
             bool all = EchoesFound >= EchoCount && EchoCount > 0;
-            var lines = new List<string> { Loc.T("end.0"), Loc.T("end.1"), Loc.T("end.2"), Loc.T("end.3") };
+            var lines = new List<string> { Loc.T("end.4"), Loc.T("end.2"), Loc.T("end.3") };
             lines.Add(all ? Loc.T("end.all") : Loc.F("end.missing", EchoCount - EchoesFound));
             foreach (var l in lines)
             {

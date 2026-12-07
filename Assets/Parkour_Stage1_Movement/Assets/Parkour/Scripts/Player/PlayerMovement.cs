@@ -36,9 +36,20 @@ namespace Parkour.Player
         public float DebugLossDepen, DebugLossMove, DebugLossStick, DebugGainBoost;
         public float EyeHeight => crouched ? settings.crouchEyeHeight : settings.standingEyeHeight;
         public Vector3 SimulatedPosition => simPos;
+        /// <summary>The collider under the feet while grounded (null in the air).</summary>
+        public Collider GroundCollider => grounded ? groundCollider : null;
+        /// <summary>The moving/unstable platform under the feet while grounded (null otherwise).</summary>
+        public MovingPlatform GroundPlatform => grounded ? groundPlatform : null;
+        /// <summary>Total wall jumps performed (diagnostics and tests).</summary>
+        public int WallJumpCount { get; private set; }
+        /// <summary>Horizontal facing of the last wall jumped off.</summary>
+        public Vector3 LastWallNormal => lastWallNormal;
+        /// <summary>True if pressing jump right now would wall jump.</summary>
+        public bool CanWallJump => WallJumpPossible(out _, out _);
 
         public event Action<float> Landed;            // impact speed (m/s)
         public event Action Jumped;
+        public event Action WallJumped;
         public event Action SlideStarted;
         public event Action Teleported;
         /// <summary>Raised when the feet move vertically but the eyes should not (air crouch).</summary>
@@ -60,6 +71,19 @@ namespace Parkour.Player
         float surfContactUntil = -999f, surfStickLockUntil;
         bool surfTouching; // the face was confirmed right next to us this tick (not just within the grace time)
 
+        // Slide boost, spread over a short ramp.
+        float slideBoostLeft, slideBoostRate;
+
+        // Wall jump.
+        Vector3 lastWishDir, lastWallNormal;
+        bool hasLastWall;
+        float lastWallJumpTime = -999f, airBoostUntil = -999f;
+
+        // Moving ground.
+        Collider groundCollider, cachedPlatformCollider;
+        MovingPlatform groundPlatform;
+        Vector3 platformVelocity;
+
         float WalkableMinNormalY => Mathf.Cos(settings.maxWalkableAngle * Mathf.Deg2Rad);
 
         void Awake()
@@ -78,6 +102,17 @@ namespace Parkour.Player
         void Update()
         {
             if (input.ConsumeJumpPressed()) lastJumpPressTime = simTime;
+
+            // Ride moving ground: platforms moved earlier this frame; carry the feet with them.
+            MovingPlatform.SyncIfDirty();
+            platformVelocity = Vector3.zero;
+            if (grounded && groundPlatform != null && groundPlatform.MovedFrame == Time.frameCount)
+            {
+                Vector3 d = groundPlatform.Carry(simPos) - simPos;
+                simPos += d;
+                prevSimPos += d;
+                if (Time.deltaTime > 1e-5f) platformVelocity = d / Time.deltaTime;
+            }
 
             float dt = 1f / settings.tickRate;
             accumulator += Time.deltaTime;
@@ -107,6 +142,7 @@ namespace Parkour.Player
             Vector3 wishDir = fwd * mv.y + right * mv.x;
             float wishMag = Mathf.Min(wishDir.magnitude, 1f);
             wishDir = wishMag > 0.001f ? wishDir.normalized : Vector3.zero;
+            lastWishDir = wishDir;
 
             float dbg0 = velocity.magnitude;
             simPos = motor.Depenetrate(simPos, ref velocity);
@@ -194,6 +230,12 @@ namespace Parkour.Player
                 {
                     grounded = true;
                     groundNormal = g.normal;
+                    groundCollider = g.collider;
+                    if (g.collider != cachedPlatformCollider)
+                    {
+                        cachedPlatformCollider = g.collider;
+                        groundPlatform = g.collider != null ? g.collider.GetComponentInParent<MovingPlatform>() : null;
+                    }
 
                     // Hug the ground (downhill slopes, small drops).
                     if (g.distance > motor.skinWidth)
@@ -220,10 +262,12 @@ namespace Parkour.Player
             {
                 lastGroundedTime = simTime;
                 jumpedSinceGrounded = false;
+                hasLastWall = false; // landing makes every wall usable again
             }
             else
             {
                 groundNormal = Vector3.up;
+                groundCollider = null;
             }
             pendingImpact = 0f;
         }
@@ -331,7 +375,10 @@ namespace Parkour.Player
             float speed = Vector3.ProjectOnPlane(velocity, groundNormal).magnitude;
 
             if (sliding && (!crouched || (grounded && speed < s.slideStopSpeed)))
+            {
                 sliding = false;
+                slideBoostLeft = 0f;
+            }
 
             if (!sliding && crouched && grounded && speed >= s.slideStartSpeed)
             {
@@ -339,22 +386,41 @@ namespace Parkour.Player
                 float boost = Mathf.Min(s.slideBoost, Mathf.Max(0f, s.slideBoostMaxSpeed - speed));
                 if (boost > 0f && simTime >= nextSlideBoostTime)
                 {
-                    Vector3 dir = Vector3.ProjectOnPlane(velocity, groundNormal).normalized;
-                    velocity += dir * boost;
+                    // The surge is spread over a short ramp (see ApplySlideBoost): it feels like acceleration.
+                    slideBoostLeft = boost;
+                    slideBoostRate = boost / Mathf.Max(0.01f, s.slideBoostRampTime);
                     nextSlideBoostTime = simTime + s.slideBoostCooldown;
                 }
                 SlideStarted?.Invoke();
             }
         }
 
+        void ApplySlideBoost(float dt)
+        {
+            if (slideBoostLeft <= 0f) return;
+            Vector3 planar = Vector3.ProjectOnPlane(velocity, groundNormal);
+            if (planar.sqrMagnitude < 0.25f) { slideBoostLeft = 0f; return; }
+            float add = Mathf.Min(slideBoostLeft, slideBoostRate * dt);
+            velocity += planar.normalized * add;
+            slideBoostLeft -= add;
+        }
+
         void TryJump()
         {
             var s = settings;
-            bool buffered = simTime - lastJumpPressTime <= s.jumpBufferTime;
+            float sincePress = simTime - lastJumpPressTime;
+            bool buffered = sincePress <= s.jumpBufferTime;
+            bool coyote = !grounded && !jumpedSinceGrounded && simTime - lastGroundedTime <= s.coyoteTime;
+
+            // In the air (no coyote), away from surf faces: a wall jump, with its own (longer) buffer.
+            if (!grounded && !coyote && !IsOnSurfSurface)
+            {
+                if (sincePress <= s.wallJumpBufferTime) TryWallJump();
+                return;
+            }
+
             bool want = buffered || (s.autoBhop && input.JumpHeld);
             if (!want) return;
-
-            bool coyote = !grounded && !jumpedSinceGrounded && simTime - lastGroundedTime <= s.coyoteTime;
             float jv = s.JumpVelocity;
 
             // Surf jump: kick off the face (outward and up) to transfer between fins or bail out cleanly.
@@ -368,6 +434,8 @@ namespace Parkour.Player
                 return;
             }
             if (!grounded && !coyote) return;
+            // Leaving moving ground keeps its motion (you jump off a lift with the lift's speed).
+            if (grounded && groundPlatform != null) velocity += platformVelocity;
             velocity.y = s.addJumpToUpwardVelocity ? Mathf.Max(velocity.y, 0f) + jv : jv;
 
             grounded = false;
@@ -375,6 +443,74 @@ namespace Parkour.Player
             jumpedSinceGrounded = true;
             groundLockoutUntil = simTime + s.jumpGroundLockout;
             lastJumpPressTime = -999f;
+            Jumped?.Invoke();
+        }
+
+        // ---- Wall jump ---------------------------------------------------------
+
+        static readonly Vector3[] WallProbeDirs = BuildWallProbeDirs();
+        static Vector3[] BuildWallProbeDirs()
+        {
+            var d = new Vector3[12];
+            for (int i = 0; i < d.Length; i++)
+            {
+                float a = i * Mathf.PI * 2f / d.Length;
+                d[i] = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+            }
+            return d;
+        }
+
+        /// <summary>Finds the nearest jumpable wall within reach (vertical, not a surf face, not the same facing as the last wall).</summary>
+        bool WallJumpPossible(out Vector3 wallNormal, out Collider wall)
+        {
+            var s = settings;
+            wallNormal = Vector3.zero;
+            wall = null;
+            if (!s.wallJumpEnabled || grounded || IsOnSurfSurface) return false;
+            if (simTime - lastWallJumpTime < s.wallJumpCooldown) return false;
+            float best = float.MaxValue;
+            foreach (var dir in WallProbeDirs)
+            {
+                if (!motor.Sweep(simPos, dir, s.wallJumpReach + motor.skinWidth, out var hit)) continue;
+                Vector3 n = motor.RefinedNormal(hit);
+                if (Mathf.Abs(n.y) > s.wallMaxNormalY) continue;              // floors, ceilings, slopes
+                Vector3 nh = new Vector3(n.x, 0f, n.z);
+                if (nh.sqrMagnitude < 1e-4f) continue;
+                nh.Normalize();
+                if (Vector3.Dot(nh, -dir) < 0.5f) continue;                     // grazing contact, not a wall in front of this probe
+                if (hit.collider.GetComponent<SurfSurface>() != null) continue; // surf faces have their own jump
+                if (hasLastWall && Vector3.Angle(nh, lastWallNormal) < s.wallJumpSameWallAngle) continue;
+                if (hit.distance < best)
+                {
+                    best = hit.distance;
+                    wallNormal = nh;
+                    wall = hit.collider;
+                }
+            }
+            return wall != null;
+        }
+
+        void TryWallJump()
+        {
+            if (!WallJumpPossible(out var n, out _)) return;
+            var s = settings;
+            Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
+            // Keep the speed you had along the wall (momentum), drop anything going into it.
+            Vector3 along = (horizontal - n * Vector3.Dot(horizontal, n)) * s.wallJumpKeepAlongWall;
+            // A small boost along the wall toward where you steer (or along your travel if not steering).
+            Vector3 wishAlong = lastWishDir - n * Vector3.Dot(lastWishDir, n);
+            Vector3 boostDir = wishAlong.sqrMagnitude > 0.04f ? wishAlong.normalized
+                             : along.sqrMagnitude > 0.25f ? along.normalized : Vector3.zero;
+            Vector3 newHorizontal = along + n * s.wallJumpPush + boostDir * s.wallJumpForwardBoost;
+            velocity = newHorizontal + Vector3.up * Mathf.Max(s.wallJumpUpSpeed, velocity.y);
+
+            lastWallNormal = n;
+            hasLastWall = true;
+            lastWallJumpTime = simTime;
+            airBoostUntil = simTime + s.wallJumpAirBoostTime;
+            lastJumpPressTime = -999f;
+            WallJumpCount++;
+            WallJumped?.Invoke();
             Jumped?.Invoke();
         }
 
@@ -391,6 +527,7 @@ namespace Parkour.Player
         {
             var s = settings;
             ApplyFriction(s.slideFriction, dt);
+            ApplySlideBoost(dt);
             // Slopes pull you downhill while sliding.
             Vector3 downhill = Vector3.ProjectOnPlane(Vector3.down, groundNormal) * (s.gravity * s.slideGravityScale);
             velocity += downhill * dt;
@@ -415,7 +552,9 @@ namespace Parkour.Player
         {
             var s = settings;
             var surf = ActiveSurf;
-            AirAccelerate(wishDir, s.runSpeed * wishMag, s.airAcceleration, surf != null ? s.surfAirSpeedCap : s.airSpeedCap, dt);
+            // Just after a wall jump, air control is stronger for a moment (like leaping off a rooftop).
+            float cap = surf != null ? s.surfAirSpeedCap : simTime < airBoostUntil ? s.wallJumpAirBoostCap : s.airSpeedCap;
+            AirAccelerate(wishDir, s.runSpeed * wishMag, s.airAcceleration, cap, dt);
 
             if (surf == null)
             {
@@ -502,6 +641,12 @@ namespace Parkour.Player
             lastJumpPressTime = -999f;
             pendingImpact = 0f;
             ClearSurf();
+            slideBoostLeft = 0f;
+            hasLastWall = false;
+            airBoostUntil = -999f;
+            groundCollider = cachedPlatformCollider = null;
+            groundPlatform = null;
+            platformVelocity = Vector3.zero;
             if (crouched)
             {
                 crouched = false;
