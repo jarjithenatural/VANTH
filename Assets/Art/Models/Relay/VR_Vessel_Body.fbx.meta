@@ -7,13 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_VR_Concrete
-    second: {fileID: 2100000, guid: 87815bcfd0365aa3915a283d93808d82, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_VR_Iron
-    second: {fileID: 2100000, guid: f54d7eeaa2d45b5d861adb803a6edac8, type: 2}
+      name: M_VR_Vessel
+    second: {fileID: 2100000, guid: 0c268cb7e595509a9c8e92a6927d2406, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
