@@ -33,6 +33,14 @@ namespace Parkour.Player
         public float stopSpeed = 2.5f;
         [Tooltip("Crouch-walk speed when too slow to slide. Keep it below slideStartSpeed so a slide never re-triggers on its own.")]
         public float crouchSpeed = 5f;
+        [Tooltip("Run speed (double-tap W and hold). Starts from the old crouch-slide surge speed: runSpeed + slideBoost.")]
+        public float sprintSpeed = 17.5f;
+        [Tooltip("Seconds to blend between walk and run speed, both ways, so the run starts and ends smoothly.")]
+        public float sprintBlendTime = 0.35f;
+        [Tooltip("Friction used on the ground when no movement key is held: walking stops within a step or two.")]
+        public float walkStopFriction = 14f;
+        [Tooltip("The quick stop only applies at or below this speed. Faster landings (surf, bunny hop) keep normal friction and their momentum.")]
+        public float walkStopMaxSpeed = 19f;
 
         [Header("Air Movement (bunny hop / air strafe)")]
         [Tooltip("Air acceleration. Classic CS ≈ 12. Surf servers use much higher values.")]

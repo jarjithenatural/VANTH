@@ -31,6 +31,13 @@ namespace Vanth.Citadel
         public HiddenPanel panel;
         public Fragment[] fragments = new Fragment[3];
         public FragmentDoor door;
+        [Tooltip("The Light Relay below the descent (optional).")]
+        public LightRelay relay;
+
+        [Header("Objectives")]
+        [Tooltip("The objective line only appears inside the Citadel proper (past the balcony), never outside it.")]
+        public float objectiveFromZ = 170f;
+        public float objectiveHold = 7f;
 
         [Header("World")]
         public Light sun;
@@ -70,6 +77,7 @@ namespace Vanth.Citadel
         string message = ""; float messageUntil, messageAlpha;
         float endAlpha; int endLines;
         float glyphFlash;
+        string objectiveKey; float objectiveUntil, objectiveAlpha;
         MaterialPropertyBlock mpb;
 
         void Awake()
@@ -253,7 +261,55 @@ namespace Vanth.Citadel
 
             float dt = Time.unscaledDeltaTime;
             messageAlpha = Mathf.MoveTowards(messageAlpha, Time.time < messageUntil ? 1f : 0f, dt / 0.9f);
+            UpdateObjective(p, dt);
             glyphFlash = Mathf.MoveTowards(glyphFlash, 0f, dt / 3f);
+        }
+
+        // ------------------------------------------------------------------ objectives
+        /// <summary>The current objective (a localization key) for a player at p, or null where none is shown.</summary>
+        public string CurrentObjective(Vector3 p)
+        {
+            if (Ended || Revealing) return null;
+            bool doorOpen = (door != null && door.IsOpen) || CitadelSave.Has(CitadelSave.Flag.DoorOpen);
+            if (!doorOpen)
+            {
+                if (p.z < objectiveFromZ) return null;
+                bool allFound = true;
+                for (int k = 0; k < 3; k++) allFound &= Held[k] || IsSet[k];
+                return allFound ? "cit.obj.gate" : "cit.obj.fragments";
+            }
+            if (relay != null && !relay.Solved && relay.InChamber(p)) return relay.LightOn ? "cit.obj.relay" : "cit.obj.light";
+            return null;
+        }
+
+        /// <summary>When the objective changes (or the player comes back into its room) the line fades in, holds,
+        /// and fades away: a reminder, not a fixture.</summary>
+        void UpdateObjective(Vector3 p, float dt)
+        {
+            string key = CurrentObjective(p);
+            if (key != objectiveKey)
+            {
+                objectiveKey = key;
+                if (!string.IsNullOrEmpty(key)) objectiveUntil = Time.time + objectiveHold;
+            }
+            bool show = !string.IsNullOrEmpty(objectiveKey) && Time.time < objectiveUntil;
+            objectiveAlpha = Mathf.MoveTowards(objectiveAlpha, show ? 1f : 0f, dt / (show ? 1.4f : 2.6f));
+        }
+
+        /// <summary>Shown objective (key and opacity), for tests.</summary>
+        public (string key, float alpha) ObjectiveShown => (objectiveKey, objectiveAlpha);
+
+        static string Spaced(string s)
+        {
+            var sb = new System.Text.StringBuilder(s.Length * 3);
+            // Letters a space apart, words three apart (plain spaces: every VANTH font has them).
+            foreach (char ch in s)
+            {
+                if (ch == ' ') { sb.Append("  "); continue; }
+                if (sb.Length > 0) sb.Append(' ');
+                sb.Append(ch);
+            }
+            return sb.ToString();
         }
 
         public void Say(string text, float seconds)
@@ -279,7 +335,7 @@ namespace Vanth.Citadel
         }
 
         // ------------------------------------------------------------------ HUD
-        GUIStyle sMsg, sSmall, sTitle, sEnd; float styledScale; Language styledLang = (Language)(-1);
+        GUIStyle sMsg, sSmall, sTitle, sEnd, sObjective; float styledScale; Language styledLang = (Language)(-1);
         static Texture2D[] glyphs; static Texture2D band;
 
         void Styles(float s)
@@ -292,6 +348,7 @@ namespace Vanth.Citadel
             sSmall = new GUIStyle(GUI.skin.label) { font = display, fontSize = Mathf.RoundToInt(14 * s), alignment = TextAnchor.MiddleCenter };
             sTitle = new GUIStyle(GUI.skin.label) { font = display, fontSize = Mathf.RoundToInt(40 * s), alignment = TextAnchor.MiddleCenter };
             sEnd = new GUIStyle(sMsg) { fontSize = Mathf.RoundToInt((ka ? 24 : 27) * s) };
+            sObjective = new GUIStyle(GUI.skin.label) { font = display, fontSize = Mathf.RoundToInt((ka ? 17 : 16) * s), alignment = TextAnchor.MiddleCenter };
         }
 
         static Texture2D Glyph(int kind)
@@ -364,6 +421,18 @@ namespace Vanth.Citadel
                     string verb = Loc.T(focus.Verb);
                     Label(new Rect(w * 0.5f - 300f * s, y + 10f * s, 600f * s, 26f * s), (Loc.IsGeorgian ? verb : verb.ToUpperInvariant()) + "   ·   E", sSmall, new Color(pale.r, pale.g, pale.b, 0.7f));
                 }
+            }
+
+            // The objective: a quiet line of spaced capitals high in the frame, with a short rule under it.
+            if (hud && objectiveAlpha > 0.003f && !string.IsNullOrEmpty(objectiveKey))
+            {
+                float a = Mathf.SmoothStep(0f, 1f, objectiveAlpha);
+                string text = Loc.T(objectiveKey);
+                text = Loc.IsGeorgian ? text : Spaced(text.ToUpperInvariant());
+                float y = h * 0.085f;
+                Label(new Rect(w * 0.2f, y, w * 0.6f, 30f * s), text, sObjective, new Color(pale.r, pale.g, pale.b, 0.78f * a));
+                float rw = Mathf.Lerp(24f, 64f, a) * s;
+                Rect(new Rect(w * 0.5f - rw * 0.5f, y + 34f * s, rw, Mathf.Max(1f, s)), new Color(amberColor.r, amberColor.g, amberColor.b, 0.55f * a));
             }
 
             // A line of text, low in the frame.

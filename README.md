@@ -143,10 +143,14 @@ Planned for 25 to 35 minutes on a first play. No enemies.
 | 2 Hall of Arrival | z 170..466 | A balcony, a 40 m stair of giant steps down to the floor, two rows of 160 m pillars converging toward the far end, high walkways, ceiling slits with shafts of white light, suspended formations turning slowly, sealed doors that never open. |
 | 3 Three fragments | in the hall | **Triangle:** behind a stone in the left wall; worn grooves in the floor show which way it moves; push it from the hall side. **Ring:** in a cage hung 34 m up; climb the stones along the right wall to a gallery and pull the lever; the counterweight rises, the cage comes down. **Square:** in plain sight on a slab hovering under an opening in the ceiling. One panel on the left walkway stands further out than the others and breathes; behind it is a shaft with ledges up its walls, then a beam across the hall that ends above the slab. |
 | 4 The door | z 420..476 | A dais and a sealed door with three recesses. Placing the three fragments dims the light, wakes the recesses, and three lines are shown, built from your answers to the opening questions (`VanthProfile`; neutral lines if they were skipped). Then the door sinks. |
-| 5 The descent | z 476..766 | Behind the door, a stair of 120 giant steps goes down 120 m into the dark; the lines along the walls fade; at the bottom a black opening. Walking into it ends the stage. Stage II does not exist yet, so the game returns to the title. |
+| 5 The descent | z 476..766 | Behind the door, a stair of 120 giant steps goes down 120 m into the dark; the lines along the walls fade. |
+| 6 The Light Relay | z 776..892 | A chamber at the foot of the stair (8 to 12 minutes). Open the shutter on the white lantern, then route its beam: three panels turn through limited notched ranges (ticks on each plinth), two older mirrors are fixed, two monoliths slide along floor grooves to clear or block the path. Three lens pillars light only when the beam enters from the correct direction (amber = wrong direction). With all three lit for 0.6 s the parts lock, channels in the floor light up and the seal behind the chamber sinks. A lever by the entrance resets the room. Beyond the seal a short passage leads to a black opening that ends the stage; Stage II does not exist yet, so the game returns to the title. |
 
 - **The amber light** burns only in the climbing zones (the throat, the gallery climb, the shaft, the beam). Each zone gives a fresh light on entry; it holds steady everywhere else and recovers outside the zones. If it runs out, you return to the last checkpoint.
-- **Checkpoints:** forecourt, balcony, hall floor, the top of the shaft, behind the door.
+- **Checkpoints:** forecourt, balcony, hall floor, the top of the shaft, behind the door, the Relay landing.
+- **Objectives:** a quiet line fades in at the top of the screen when the goal changes (FIND THE THREE FRAGMENTS, UNLOCK THE INNER GATE, RESTORE THE LIGHT, ACTIVATE THE RELAY), holds 7 s, then fades.
+- **Stairs:** each stair has a ramp collider resting on the step nosings, so crouching or sliding down never drops the camera into the stone.
+- **Relay art:** `ArtSource/Blender/Citadel/vanth_light_relay_kit.py` builds the 19 relay pieces (lantern, panels, lens pillars, monolith, seal) into `Assets/Art/Models/Citadel/LightRelay/`; the builder is `VanthCitadelBuilder.Relay.cs`, the runtime scripts are in `Assets/Citadel/Scripts/Relay/`.
 - **Saving:** progress (checkpoint, fragments taken and set, stone, lever, panel, door) is kept in PlayerPrefs under `VANTH.Citadel.*`. **Begin** (new journey) clears it.
 - **Hints, no markers:** light leaking around the stone, the grooves, the cage visible from the floor, dust and moving air at the odd panel, the beam visible from below. The only on-screen help is a small dot with a one-word verb when something can be used.
 
@@ -165,7 +169,9 @@ blender -b --factory-startup --python ArtSource/Blender/Citadel/vanth_citadel_ki
 | Move | W A S D |
 | Look | Mouse |
 | Jump / surf jump | Space (or mouse wheel) |
-| Slide / crouch | Ctrl, C or Shift (hold while running) |
+| Run | double-tap W (within 0.3 s) and keep holding; releasing W ends the run |
+| Slow crouch | Shift (never adds speed) |
+| Slide | C (or Ctrl) while moving |
 | Back to the last vessel (after the ending: new run) | R |
 | Toggle speed HUD | F1 |
 | Pause menu | Esc (gamepad: Start) |
@@ -177,8 +183,10 @@ blender -b --factory-startup --python ArtSource/Blender/Citadel/vanth_citadel_ki
 
 Source-style movement with a collide-and-slide motor (`Assets/Parkour_Stage1_Movement/.../Scripts/Player`).
 
-- **Run:** 13 m/s top speed, with snappy acceleration and stops.
-- **Slide:** hold crouch above 7 m/s.
+- **Walk:** 13 m/s top speed. Releasing the keys stops you in about 0.2 s; the brake only applies up to 19 m/s, so slide and surf momentum are untouched.
+- **Run:** double-tap W (`runDoubleTapWindow`, 0.3 s, on `PlayerInputReader`) and hold. You start at the old slide surge speed and blend to 17.5 m/s (`sprintSpeed`); releasing W ends it.
+- **Shift:** slow crouch at 5 m/s; it never starts a slide.
+- **Slide:** hold C above 7 m/s.
   - The slide keeps your running speed and builds up over 0.18 s to +6 m/s (13 → about 19 m/s; at most 24), with low friction, and slopes speed you up. The boost recharges after 0.9 s, so slide, stand, slide again carries speed down a long passage.
   - The body drops to 0.9 m so you fit under the 1.2 m gates.
   - Jump straight out of a slide: you keep the slide's speed.

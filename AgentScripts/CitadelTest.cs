@@ -30,6 +30,7 @@ public static class CitadelTest
     {
         typeof(PlayerInputReader).GetField("<Move>k__BackingField", F).SetValue(ir, move);
         typeof(PlayerInputReader).GetField("<CrouchHeld>k__BackingField", F).SetValue(ir, crouch);
+        typeof(PlayerInputReader).GetField("<SlideHeld>k__BackingField", F).SetValue(ir, crouch);
         typeof(PlayerInputReader).GetField("<LookDelta>k__BackingField", F).SetValue(ir, Vector2.zero);
         if (jump) typeof(PlayerInputReader).GetField("jumpLatch", F).SetValue(ir, true);
     }
@@ -266,8 +267,11 @@ public static class CitadelTest
         Bind(); ir.enabled = false;
         try
         {
-            await Go(new Vector3(0f, -136f, 750f), new Vector3(0f, -130f, 770f));
-            await Walk(new Vector3(0f, -136f, 758f), 6f);
+            // The way out is behind the Light Relay's seal (RelayTest plays the chamber; here the seal is opened).
+            var seal = Object.FindAnyObjectByType<RelaySeal>();
+            if (seal != null) seal.SetOpenInstant();
+            await Go(new Vector3(0f, -136f, 862f), new Vector3(0f, -130f, 880f));
+            await Walk(new Vector3(0f, -136f, 880f), 6f);
             await Secs(1f);
             return $"{Ok(stage.Ended)} exit: ended={stage.Ended} done flag={CitadelSave.Has(CitadelSave.Flag.StageDone)}";
         }

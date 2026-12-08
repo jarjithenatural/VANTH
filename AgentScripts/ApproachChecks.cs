@@ -16,6 +16,7 @@ public static class ApproachChecks
     {
         typeof(PlayerInputReader).GetField("<Move>k__BackingField", F).SetValue(ir, move);
         typeof(PlayerInputReader).GetField("<CrouchHeld>k__BackingField", F).SetValue(ir, crouch);
+        typeof(PlayerInputReader).GetField("<SlideHeld>k__BackingField", F).SetValue(ir, crouch);
         typeof(PlayerInputReader).GetField("<LookDelta>k__BackingField", F).SetValue(ir, Vector2.zero);
         if (jump) typeof(PlayerInputReader).GetField("jumpLatch", F).SetValue(ir, true);
     }

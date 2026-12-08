@@ -112,6 +112,22 @@ namespace Vanth.Citadel
             return (Mathf.Sin(t * 2f * Mathf.PI * 196f) + 0.6f * Mathf.Sin(t * 2f * Mathf.PI * 293.7f) + 0.3f * Mathf.Sin(t * 2f * Mathf.PI * 587f)) * e;
         });
 
+        /// <summary>The white light burning: a soft, pure, slightly shimmering hum (loop).</summary>
+        public static AudioClip Hum() => Make("RelayHum", 8f, (t, T) =>
+        {
+            float w = 2f * Mathf.PI;
+            float shimmer = 0.8f + 0.2f * Mathf.Sin(t * w / 4f);
+            return Mathf.Sin(t * w * 110f) * 0.5f + Mathf.Sin(t * w * 220.4f) * 0.22f * shimmer
+                 + Mathf.Sin(t * w * 330f) * 0.08f + Mathf.Sin(t * w * 659.8f) * 0.03f * shimmer;
+        }, loop: true);
+
+        /// <summary>Light passing the wrong way through a lens: a dull, closed knock with a faint low ring.</summary>
+        public static AudioClip Muted() => Make("RelayMuted", 1.6f, (t, T) =>
+        {
+            float e = Mathf.Clamp01(t / 0.01f) * Mathf.Exp(-t * 4.5f);
+            return (Mathf.Sin(t * 2f * Mathf.PI * 98f) * 0.8f + Mathf.Sin(t * 2f * Mathf.PI * 147.3f) * 0.25f + N() * 0.08f * Mathf.Exp(-t * 30f)) * e;
+        });
+
         /// <summary>Play a clip in the world (3D, long reach: the Citadel is large and hard).</summary>
         public static AudioSource At(AudioClip clip, Vector3 pos, float volume = 1f, float minDistance = 8f, float maxDistance = 400f, float pitch = 1f)
         {

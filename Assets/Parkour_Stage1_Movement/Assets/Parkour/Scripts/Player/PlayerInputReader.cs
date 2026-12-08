@@ -15,12 +15,19 @@ namespace Parkour.Player
     {
         [Tooltip("Mouse wheel also jumps (the classic bunny-hop bind).")]
         public bool scrollWheelJumps = true;
+        [Tooltip("Run: tap W twice within this many seconds and keep it held. Releasing W ends the run.")]
+        [Range(0.1f, 0.6f)] public float runDoubleTapWindow = 0.3f;
 
         public Vector2 Move { get; private set; }
         /// <summary>Mouse movement this frame, in mouse counts (pixels).</summary>
         public Vector2 LookDelta { get; private set; }
         public bool JumpHeld { get; private set; }
+        /// <summary>Body lowered: Shift (slow crouch) or the slide key C (Left Ctrl is kept as a C alias).</summary>
         public bool CrouchHeld { get; private set; }
+        /// <summary>The slide key (C or Left Ctrl). Only this key starts a slide; Shift never does.</summary>
+        public bool SlideHeld { get; private set; }
+        /// <summary>Running: W was double-tapped and is still held.</summary>
+        public bool RunHeld { get; private set; }
         public bool EscapePressed { get; private set; }
         public bool ClickPressed { get; private set; }
         public bool ToggleDebugPressed { get; private set; }
@@ -29,6 +36,21 @@ namespace Parkour.Player
         bool jumpLatch;
         bool restartLatch;
         int stationLatch = -1;
+        float lastForwardTap = -999f;
+        bool running;
+
+        /// <summary>Double-tap W: a second press within the window starts the run; it lasts while W is held.</summary>
+        void UpdateRun(bool wDown, bool wHeld)
+        {
+            float now = Time.unscaledTime;
+            if (wDown)
+            {
+                if (now - lastForwardTap <= runDoubleTapWindow) running = true;
+                lastForwardTap = now;
+            }
+            if (!wHeld) running = false;
+            RunHeld = running;
+        }
 
         public bool ConsumeJumpPressed() { bool v = jumpLatch; jumpLatch = false; return v; }
         public bool ConsumeRestart() { bool v = restartLatch; restartLatch = false; return v; }
@@ -51,7 +73,7 @@ namespace Parkour.Player
             var mouse = Mouse.current;
 
             Vector2 move = Vector2.zero;
-            bool jumpHeld = false, crouch = false;
+            bool jumpHeld = false, crouch = false, slide = false, wDown = false, wHeld = false;
             EscapePressed = ClickPressed = ToggleDebugPressed = false;
 
             if (kb != null)
@@ -60,7 +82,10 @@ namespace Parkour.Player
                 move.y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
                 jumpHeld = kb.spaceKey.isPressed;
                 if (kb.spaceKey.wasPressedThisFrame) jumpLatch = true;
-                crouch = kb.leftCtrlKey.isPressed || kb.cKey.isPressed || kb.leftShiftKey.isPressed;
+                wHeld = kb.wKey.isPressed;
+                wDown = kb.wKey.wasPressedThisFrame;
+                slide = kb.cKey.isPressed || kb.leftCtrlKey.isPressed;
+                crouch = slide || kb.leftShiftKey.isPressed;
                 if (kb.rKey.wasPressedThisFrame) restartLatch = true;
                 EscapePressed = kb.escapeKey.wasPressedThisFrame;
                 ToggleDebugPressed = kb.f1Key.wasPressedThisFrame;
@@ -86,6 +111,8 @@ namespace Parkour.Player
             Move = move;
             JumpHeld = jumpHeld;
             CrouchHeld = crouch;
+            SlideHeld = slide;
+            UpdateRun(wDown, wHeld);
         }
 #else
         void ReadLegacy()
@@ -107,7 +134,9 @@ namespace Parkour.Player
             }
             JumpHeld = jumpHeld;
 
-            CrouchHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftShift);
+            SlideHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
+            CrouchHeld = SlideHeld || Input.GetKey(KeyCode.LeftShift);
+            UpdateRun(Input.GetKeyDown(KeyCode.W), Input.GetKey(KeyCode.W));
             if (Input.GetKeyDown(KeyCode.R)) restartLatch = true;
             EscapePressed = Input.GetKeyDown(KeyCode.Escape);
             ClickPressed = Input.GetMouseButtonDown(0);

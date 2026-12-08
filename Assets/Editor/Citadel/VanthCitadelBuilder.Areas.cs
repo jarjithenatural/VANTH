@@ -20,6 +20,7 @@ namespace Vanth.EditorTools
         static readonly List<CitadelLight.Zone> burnZones = new List<CitadelLight.Zone>();
         static SlidingStone stoneRef;
         static Fragment frag1Ref;
+        static LightRelay relayRef;
         static Transform tCheckpoints;
 
         // The light of the sun travels down and back toward the way in (see Environment()).
@@ -530,7 +531,7 @@ namespace Vanth.EditorTools
             BX(g, "End_R", V(7f, -150f, 766f), V(31f, 84f, 776f), mDark);
             BX(g, "End_Top", V(-7f, -114f, 766f), V(7f, 84f, 776f), mDark);
             BX(g, "End_Below", V(-7f, -150f, 766f), V(7f, -136f, 776f), mDark);
-            BX(g, "Portal_Void", V(-12f, -140f, 776f), V(12f, -108f, 780f), mVoid, true, 0f);
+            // (The way on from the landing is the Light Relay's chamber: see VanthCitadelBuilder.Relay.cs.)
 
             // Lines along both walls, a little above the steps, fading as they go down.
             const int segs = 12;
@@ -598,6 +599,7 @@ namespace Vanth.EditorTools
             AddCheckpoint(prefab, 2, V(0f, -40f, 272f), 0f, V(16f, 6f, 8f), "CP2_HallFloor");
             AddCheckpoint(prefab, 3, V(-66f, 35.2f, 343.7f), 90f, V(5.6f, 5f, 5f), "CP3_ShaftTop");
             AddCheckpoint(prefab, 4, V(0f, -16f, 486f), 0f, V(24f, 8f, 16f), "CP4_InnerThreshold");
+            AddCheckpoint(prefab, 5, V(0f, -136f, 752f), 0f, V(20f, 8f, 16f), "CP5_RelayLanding");
         }
 
         static void AddCheckpoint(GameObject prefab, int index, Vector3 pos, float yaw, Vector3 volume, string name)
@@ -671,7 +673,9 @@ namespace Vanth.EditorTools
             stage.stone = stone; stage.lever = lever; stage.lift = lift; stage.panel = panel;
             stage.fragments = frags; stage.door = door; stage.sun = sun;
             stage.killZones = killZones.ToArray();
-            stage.exitZone = new Bounds(new Vector3(0f, -134f, 758f), new Vector3(22f, 6f, 10f));
+            stage.relay = relayRef;
+            // The way out is behind the Light Relay's seal.
+            stage.exitZone = new Bounds(new Vector3(0f, -134f, 880f), new Vector3(12f, 6f, 8f));
             foreach (var f in frags) if (f != null) f.stage = stage;
             door.stage = stage;
 

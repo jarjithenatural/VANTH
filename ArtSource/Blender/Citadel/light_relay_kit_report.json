@@ -1,0 +1,211 @@
+{
+ "VL_SourcePedestal": {
+  "faces": 107,
+  "tris": 258,
+  "verts": 152,
+  "non_manifold_edges": 8,
+  "dims_blender_xyz": [
+   4.989,
+   4.989,
+   2.42
+  ]
+ },
+ "VL_SourceLantern": {
+  "faces": 250,
+  "tris": 532,
+  "verts": 280,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   2.254,
+   2.427,
+   2.66
+  ]
+ },
+ "VL_SourceStraps": {
+  "faces": 108,
+  "tris": 216,
+  "verts": 144,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   2.104,
+   2.412,
+   1.155
+  ]
+ },
+ "VL_SourceLens": {
+  "faces": 26,
+  "tris": 92,
+  "verts": 48,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   0.72,
+   0.06,
+   0.72
+  ]
+ },
+ "VL_SourceShutter": {
+  "faces": 54,
+  "tris": 108,
+  "verts": 72,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   1.34,
+   0.18,
+   1.38
+  ]
+ },
+ "VL_MirrorPlinth": {
+  "faces": 173,
+  "tris": 446,
+  "verts": 248,
+  "non_manifold_edges": 24,
+  "dims_blender_xyz": [
+   3.212,
+   3.212,
+   0.615
+  ]
+ },
+ "VL_MirrorTurntable": {
+  "faces": 98,
+  "tris": 236,
+  "verts": 144,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   2.78,
+   2.47,
+   4.54
+  ]
+ },
+ "VL_MirrorPlate": {
+  "faces": 6,
+  "tris": 12,
+  "verts": 8,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   1.9,
+   0.08,
+   2.6
+  ]
+ },
+ "VL_FixedMirrorBase": {
+  "faces": 60,
+  "tris": 120,
+  "verts": 80,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   3.0,
+   3.0,
+   0.68
+  ]
+ },
+ "VL_ReceiverPillar": {
+  "faces": 48,
+  "tris": 96,
+  "verts": 64,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   2.5,
+   1.5,
+   3.25
+  ]
+ },
+ "VL_ReceiverRing": {
+  "faces": 510,
+  "tris": 1008,
+  "verts": 508,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   2.32,
+   1.02,
+   2.32
+  ]
+ },
+ "VL_ReceiverLens": {
+  "faces": 34,
+  "tris": 124,
+  "verts": 64,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   0.86,
+   0.06,
+   0.86
+  ]
+ },
+ "VL_Monolith": {
+  "faces": 78,
+  "tris": 156,
+  "verts": 104,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   2.9,
+   1.7,
+   6.45
+  ]
+ },
+ "VL_SealFrame": {
+  "faces": 504,
+  "tris": 1080,
+  "verts": 552,
+  "non_manifold_edges": 8,
+  "dims_blender_xyz": [
+   23.0,
+   5.1,
+   27.45
+  ]
+ },
+ "VL_SealSlab": {
+  "faces": 282,
+  "tris": 564,
+  "verts": 312,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   11.9,
+   2.18,
+   22.0
+  ]
+ },
+ "VL_SealRingOuter": {
+  "faces": 409,
+  "tris": 812,
+  "verts": 458,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   10.622,
+   0.66,
+   10.8
+  ]
+ },
+ "VL_SealRingInner": {
+  "faces": 243,
+  "tris": 480,
+  "verts": 258,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   7.6,
+   0.58,
+   7.6
+  ]
+ },
+ "VL_SealCore": {
+  "faces": 204,
+  "tris": 512,
+  "verts": 264,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   4.4,
+   1.05,
+   4.4
+  ]
+ },
+ "VL_SealCoreGlow": {
+  "faces": 34,
+  "tris": 124,
+  "verts": 64,
+  "non_manifold_edges": 0,
+  "dims_blender_xyz": [
+   1.84,
+   0.06,
+   1.84
+  ]
+ }
+}

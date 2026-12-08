@@ -24,6 +24,8 @@ namespace Parkour.Player
         public float HorizontalSpeed => new Vector2(velocity.x, velocity.z).magnitude;
         public bool IsGrounded => grounded;
         public bool IsCrouching => crouched;
+        /// <summary>Double-tap-W run is active (0..1 blend above zero).</summary>
+        public bool IsRunning => runBlend > 0.01f;
         public bool IsSliding => sliding;
         public Vector3 GroundNormal => groundNormal;
         public Vector3 SurfNormal { get; private set; }
@@ -73,6 +75,7 @@ namespace Parkour.Player
 
         // Slide boost, spread over a short ramp.
         float slideBoostLeft, slideBoostRate;
+        float runBlend;
 
         // Wall jump.
         Vector3 lastWishDir, lastWallNormal;
@@ -153,6 +156,7 @@ namespace Parkour.Player
             else ProbeSurf(minY);
             UpdateCrouch();
             UpdateSlide();
+            UpdateRun(dt);
             TryJump(); // before friction: a jump on the landing tick skips friction entirely (bunny hop)
 
             if (grounded)
@@ -362,6 +366,15 @@ namespace Parkour.Player
             }
         }
 
+        /// <summary>Running (double-tap W): blends the ground speed target toward sprintSpeed and back.</summary>
+        void UpdateRun(float dt)
+        {
+            var s = settings;
+            bool run = input.RunHeld && !crouched;
+            float step = dt / Mathf.Max(0.01f, s.sprintBlendTime);
+            runBlend = Mathf.MoveTowards(runBlend, run ? 1f : 0f, step);
+        }
+
         void ShiftFeet(float dy)
         {
             simPos.y += dy;
@@ -380,7 +393,8 @@ namespace Parkour.Player
                 slideBoostLeft = 0f;
             }
 
-            if (!sliding && crouched && grounded && speed >= s.slideStartSpeed)
+            // Only the slide key starts a slide. Shift is a slow crouch and never adds speed.
+            if (!sliding && crouched && input.SlideHeld && grounded && speed >= s.slideStartSpeed)
             {
                 sliding = true;
                 float boost = Mathf.Min(s.slideBoost, Mathf.Max(0f, s.slideBoostMaxSpeed - speed));
@@ -518,8 +532,12 @@ namespace Parkour.Player
         void GroundMove(Vector3 wishDir, float wishMag, float dt)
         {
             var s = settings;
-            ApplyFriction(s.friction, dt);
-            float wishSpeed = (crouched ? s.crouchSpeed : s.runSpeed) * wishMag;
+            // No movement key held at walking/running speeds: brake quickly (but smoothly) instead of gliding.
+            // Faster ground contact (a surf exit or a bunny-hop landing) keeps the normal friction.
+            bool stopping = wishMag < 0.01f && velocity.magnitude <= s.walkStopMaxSpeed;
+            ApplyFriction(stopping ? Mathf.Max(s.friction, s.walkStopFriction) : s.friction, dt);
+            float moveSpeed = crouched ? s.crouchSpeed : Mathf.Lerp(s.runSpeed, Mathf.Max(s.runSpeed, s.sprintSpeed), runBlend);
+            float wishSpeed = moveSpeed * wishMag;
             Accelerate(OnPlane(wishDir, groundNormal), wishSpeed, s.groundAcceleration, dt);
         }
 

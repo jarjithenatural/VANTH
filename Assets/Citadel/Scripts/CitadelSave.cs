@@ -21,6 +21,7 @@ namespace Vanth.Citadel
             Set0 = 1 << 3, Set1 = 1 << 4, Set2 = 1 << 5,      // fragments set in the door
             StoneMoved = 1 << 6, LeverPulled = 1 << 7, PanelOpen = 1 << 8,
             DoorOpen = 1 << 9, StageDone = 1 << 10,
+            LightRestored = 1 << 11, RelayDone = 1 << 12,              // the Light Relay below the descent
         }
 
         /// <summary>True once the player has entered the Citadel (the menu's Continue then leads here).</summary>
@@ -58,7 +59,15 @@ namespace Vanth.Citadel
             PlayerPrefs.DeleteKey(P + "Entered");
             PlayerPrefs.DeleteKey(P + "Checkpoint");
             PlayerPrefs.DeleteKey(P + "Flags");
+            PlayerPrefs.DeleteKey(P + "Relay");
             PlayerPrefs.Save();
+        }
+
+        /// <summary>The Light Relay's movable parts ("mirror steps;obstruction states"), so a return finds them as left.</summary>
+        public static string RelayState
+        {
+            get => PlayerPrefs.GetString(P + "Relay", "");
+            set { PlayerPrefs.SetInt(P + "Entered", 1); PlayerPrefs.SetString(P + "Relay", value); PlayerPrefs.Save(); }
         }
 
         public static Flag Took(int kind) => (Flag)(1 << kind);

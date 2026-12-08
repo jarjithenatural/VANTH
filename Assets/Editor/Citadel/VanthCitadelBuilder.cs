@@ -61,7 +61,7 @@ namespace Vanth.EditorTools
 
             EnsureFolder("Assets/Scenes/Citadel"); EnsureFolder(Root); EnsureFolder(MeshDir); EnsureFolder(MatDir);
             meshCache.Clear(); checkpoints.Clear(); killZones.Clear(); burnZones.Clear();
-            stoneRef = null; frag1Ref = null;
+            stoneRef = null; frag1Ref = null; relayRef = null;
             ImportKit();
             Materials();
 
@@ -77,6 +77,7 @@ namespace Vanth.EditorTools
             var (panel, frag3) = BuildFragmentThree();
             var door = BuildDoor();
             BuildDescent();
+            relayRef = BuildRelay();
             BuildFormations();
             BuildCheckpoints();
             BuildSystems(stoneRef, lever, lift, panel, new[] { frag1Ref, frag2, frag3 }, door);
@@ -216,15 +217,15 @@ namespace Vanth.EditorTools
             var rot = Quaternion.Euler(dir * ang, 0f, 0f);
             Vector3 mid = new Vector3(x, yTop - h * 0.5f, zTop + dir * l * 0.5f);
 
-            var ramp = new GameObject("RampCollider");
-            ramp.transform.SetParent(g, false);
-            ramp.transform.localPosition = mid;
-            ramp.transform.localRotation = rot;
-            var bc = ramp.AddComponent<BoxCollider>();
-            // Flush with the landing at the top; runs 0.3 m on under the floor at the foot (local +Z*dir is downhill).
-            bc.size = new Vector3(width, 1f, len + 0.3f);
-            bc.center = new Vector3(0f, -0.5f, dir * 0.15f);
-            GameObjectUtility.SetStaticEditorFlags(ramp, StaticEditorFlags.BatchingStatic);
+            // Collision rests on the step nosings (as stair clips do in Source maps), never through the treads:
+            // with 1 m risers a ramp through the tread middles left half a metre of stone above the feet, and a
+            // crouched eye (0.6 m) sat inside the step ahead. Now no stone rises above the walkable surface.
+            //  - Lip: from the landing edge (0, yTop) down to the first nosing (run, yTop - rise/2).
+            //  - Main: through every nosing at the stair's own slope, on past the last nosing until it meets the
+            //    floor half a run beyond the foot, then 0.3 m under it.
+            StairRamp(g, "RampCollider_Lip", x, width, zTop, dir, 0f, yTop, run, yTop - rise * 0.5f, 0f);
+            float zEnd = l + run * 0.5f;
+            StairRamp(g, "RampCollider", x, width, zTop, dir, run, yTop - rise * 0.5f, zEnd, yTop - h, 0.3f);
 
             if (soffit)
             {
@@ -233,6 +234,23 @@ namespace Vanth.EditorTools
                 s.transform.localRotation = rot;
                 s.transform.localPosition = mid + rot * new Vector3(0f, -(rise + 0.4f) - 2.4f, 0f);
             }
+        }
+
+        /// <summary>A 1 m thick box collider whose top face runs from (z0, y0) to (z1, y1), distances measured from
+        /// zTop along dir. 'under' extends it past z1 (below the floor at the foot).</summary>
+        static void StairRamp(Transform g, string name, float x, float width, float zTop, int dir, float z0, float y0, float z1, float y1, float under)
+        {
+            float dz = z1 - z0, dy = y0 - y1;
+            float len = Mathf.Sqrt(dz * dz + dy * dy);
+            var rot = Quaternion.Euler(dir * Mathf.Atan2(dy, dz) * Mathf.Rad2Deg, 0f, 0f);
+            var ramp = new GameObject(name);
+            ramp.transform.SetParent(g, false);
+            ramp.transform.localPosition = new Vector3(x, (y0 + y1) * 0.5f, zTop + dir * (z0 + z1) * 0.5f);
+            ramp.transform.localRotation = rot;
+            var bc = ramp.AddComponent<BoxCollider>();
+            bc.size = new Vector3(width, 1f, len + under);
+            bc.center = new Vector3(0f, -0.5f, dir * under * 0.5f); // local +Z*dir is downhill
+            GameObjectUtility.SetStaticEditorFlags(ramp, StaticEditorFlags.BatchingStatic);
         }
 
         static Light PointLight(Transform parent, string name, Vector3 pos, Color c, float intensity, float range)
