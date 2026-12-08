@@ -37,6 +37,12 @@ namespace Vanth.Flow
         [Tooltip("Optional: the opening questionnaire, asked before the first passage.")]
         public Questionnaire questionnaire;
 
+        [Header("Stage scenes (the Citadel)")]
+        [Tooltip("Skip the title and introduction: play starts as soon as the scene loads (stage scenes such as the Citadel).")]
+        public bool startPlaying;
+        [Tooltip("Scene to load for 'Return to title' (empty = reload this scene, which holds the title).")]
+        public string titleScene = "";
+
         [Header("Menu shot (world space)")]
         public Vector3 menuPosition = new Vector3(-26f, 306.5f, 44f);
         public Vector3 menuLookAt = new Vector3(-669f, 362f, 810f);
@@ -108,7 +114,7 @@ namespace Vanth.Flow
             if (relay != null && relay.vessels != null)
                 for (int i = 0; i < relay.vessels.Length; i++)
                     if (relay.vessels[i] != null) relay.vessels[i].SetState(i == 0 ? Vessel.State.Lit : i == 1 ? Vessel.State.Target : Vessel.State.Dormant);
-            if (QuickStartNextLoad)
+            if (QuickStartNextLoad || startPlaying)
             {
                 QuickStartNextLoad = false;
                 EnterPlay(0);
@@ -199,7 +205,7 @@ namespace Vanth.Flow
                 }
                 else
                 {
-                    if (RelayRun.SavedLeg > 0)
+                    if (RelayRun.SavedLeg > 0 || Vanth.Citadel.CitadelSave.HasProgress)
                     {
                         list.Add(new Item { key = "menu.continue", act = ContinueJourney });
                         list.Add(new Item { key = "menu.anew", act = BeginJourney });
@@ -284,6 +290,7 @@ namespace Vanth.Flow
         {
             if (Current != State.Menu) return;
             PlayerPrefs.DeleteKey(RelayRun.ProgressKey);
+            Vanth.Citadel.CitadelSave.Clear(); // a new passage starts outside again
             PlayerPrefs.Save();
             if (questionnaire != null && questionnaire.ShouldAsk) StartCoroutine(QuestionsThenIntro());
             else StartCoroutine(IntroSequence());
@@ -309,7 +316,27 @@ namespace Vanth.Flow
         public void ContinueJourney()
         {
             if (Current != State.Menu) return;
+            // Inside the Citadel already: continue there (its own scene keeps its own checkpoint and puzzles).
+            if (Vanth.Citadel.CitadelSave.HasProgress) { TravelTo(Vanth.Citadel.CitadelSave.SceneName); return; }
             StartCoroutine(ContinueSequence(RelayRun.SavedLeg));
+        }
+
+        /// <summary>Fade to black and load another scene (the Citadel gate, stage exits).</summary>
+        public void TravelTo(string scene)
+        {
+            if (Current == State.Leaving) return;
+            Time.timeScale = 1f;
+            StartCoroutine(Travel(scene));
+        }
+
+        IEnumerator Travel(string scene)
+        {
+            SetState(State.Leaving);
+            if (input != null) input.enabled = false;
+            if (sound) sound.SetMood(VanthAudio.Mood.Intro);
+            for (float t = fade; t < 1f; t += Time.unscaledDeltaTime / 1.6f) { fade = t; yield return null; }
+            fade = 1f;
+            SceneManager.LoadScene(scene);
         }
 
         IEnumerator ContinueSequence(int leg)
@@ -323,12 +350,11 @@ namespace Vanth.Flow
 
         void EnterPlay(int leg)
         {
-            relay.startLeg = leg;
+            if (relay != null) { relay.startLeg = leg; relay.enabled = true; }
             menuCamera.enabled = false;
             playerCamera.enabled = true;
             cameraController.enabled = true;
             input.enabled = true;
-            relay.enabled = true;
             if (amber != null) amber.reveal = 1f;
             ApplySensitivity(Loc.Sensitivity);
             ShowCursor(false);
@@ -370,7 +396,8 @@ namespace Vanth.Flow
             SetState(State.Leaving);
             if (sound) sound.SetMood(VanthAudio.Mood.Menu);
             for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.9f) { fade = t; yield return null; }
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
+            if (!string.IsNullOrEmpty(titleScene)) SceneManager.LoadScene(titleScene);
+            else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
         }
 
         void Quit()
@@ -620,10 +647,11 @@ namespace Vanth.Flow
                     { selected = i; Activate(items[i]); e.Use(); }
                 }
 
-                if (CurrentPage == Page.Main && Current == State.Menu && key == "menu.continue" && RelayRun.SavedLeg > 0)
+                if (CurrentPage == Page.Main && Current == State.Menu && key == "menu.continue" && (RelayRun.SavedLeg > 0 || Vanth.Citadel.CitadelSave.HasProgress))
                 {
                     var sub = new GUIStyle(sText) { alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(14 * s), wordWrap = false, fontStyle = ka ? FontStyle.Normal : FontStyle.Italic };
-                    Label(new Rect(x0 + labelW + 30 * s + dx, y, 600 * s, rowH), Loc.F("menu.continue.at", RelayRun.VesselName(RelayRun.SavedLeg)), sub, new Color(amberColor.r, amberColor.g, amberColor.b, 0.55f * a));
+                    string where = Vanth.Citadel.CitadelSave.HasProgress ? Loc.T("menu.continue.citadel") : Loc.F("menu.continue.at", RelayRun.VesselName(RelayRun.SavedLeg));
+                    Label(new Rect(x0 + labelW + 30 * s + dx, y, 600 * s, rowH), where, sub, new Color(amberColor.r, amberColor.g, amberColor.b, 0.55f * a));
                 }
             }
 

@@ -1,0 +1,67 @@
+using UnityEngine;
+
+namespace Vanth.Citadel
+{
+    /// <summary>
+    /// Progress inside the Citadel, kept in PlayerPrefs beside the rest of VANTH's progress (VANTH.*).
+    /// No new save system: the same store the relay, the settings and the questionnaire already use.
+    /// Set when the player walks through the opened gate; cleared when a new passage begins.
+    /// </summary>
+    public static class CitadelSave
+    {
+        public const string SceneName = "Citadel_Stage_01_TheThreshold";
+        public const string ScenePath = "Assets/Scenes/Citadel/" + SceneName + ".unity";
+        const string P = "VANTH.Citadel.";
+
+        [System.Flags]
+        public enum Flag
+        {
+            None = 0,
+            Took0 = 1 << 0, Took1 = 1 << 1, Took2 = 1 << 2,   // fragments picked up
+            Set0 = 1 << 3, Set1 = 1 << 4, Set2 = 1 << 5,      // fragments set in the door
+            StoneMoved = 1 << 6, LeverPulled = 1 << 7, PanelOpen = 1 << 8,
+            DoorOpen = 1 << 9, StageDone = 1 << 10,
+        }
+
+        /// <summary>True once the player has entered the Citadel (the menu's Continue then leads here).</summary>
+        public static bool HasProgress => PlayerPrefs.GetInt(P + "Entered", 0) == 1;
+        public static int Checkpoint => PlayerPrefs.GetInt(P + "Checkpoint", 0);
+        public static Flag Flags => (Flag)PlayerPrefs.GetInt(P + "Flags", 0);
+        public static bool Has(Flag f) => (Flags & f) == f;
+
+        public static void Enter()
+        {
+            if (HasProgress) return;
+            PlayerPrefs.SetInt(P + "Entered", 1);
+            PlayerPrefs.SetInt(P + "Checkpoint", 0);
+            PlayerPrefs.SetInt(P + "Flags", 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void SetCheckpoint(int index)
+        {
+            if (index <= Checkpoint && HasProgress) return;
+            PlayerPrefs.SetInt(P + "Entered", 1);
+            PlayerPrefs.SetInt(P + "Checkpoint", index);
+            PlayerPrefs.Save();
+        }
+
+        public static void Add(Flag f)
+        {
+            PlayerPrefs.SetInt(P + "Entered", 1);
+            PlayerPrefs.SetInt(P + "Flags", (int)(Flags | f));
+            PlayerPrefs.Save();
+        }
+
+        public static void Clear()
+        {
+            PlayerPrefs.DeleteKey(P + "Entered");
+            PlayerPrefs.DeleteKey(P + "Checkpoint");
+            PlayerPrefs.DeleteKey(P + "Flags");
+            PlayerPrefs.Save();
+        }
+
+        public static Flag Took(int kind) => (Flag)(1 << kind);
+        public static Flag Set(int kind) => (Flag)(1 << (3 + kind));
+    }
+}

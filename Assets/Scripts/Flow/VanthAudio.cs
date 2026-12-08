@@ -25,6 +25,8 @@ namespace Vanth.Flow
         [Range(0, 1)] public float gameplayMusicVolume = 0.25f;
         [Range(0, 1)] public float windVolume = 0.32f;
         [Range(0, 1)] public float droneVolume = 0.22f;
+        [Tooltip("Scales the wind and the drone in every mood (1 = as designed). The Citadel fades the wind out as you go inside.")]
+        public float windScale = 1f, droneScale = 1f;
         [Range(0, 1)] public float uiVolume = 0.35f;
 
         AudioSource menuSrc, gameSrc, windSrc, droneSrc, sfxSrc;
@@ -81,6 +83,7 @@ namespace Vanth.Flow
                 case Mood.Pause: tMenu = menuMusicVolume * 0.6f; tWind = windVolume * 0.3f; tDrone = droneVolume * 0.3f; break;
                 case Mood.Questions: tMenu = menuMusicVolume * 0.3f; tWind = windVolume * 0.4f; tDrone = droneVolume * 0.45f; break; // the dark before the introduction: distant, close to silence
             }
+            tWind *= windScale; tDrone *= droneScale;
             // Slow, filmic fades: the menu theme leaves over ~4 s, the world fades in over ~3 s.
             menuGain = Mathf.MoveTowards(menuGain, tMenu, dt * (tMenu > menuGain ? 0.35f : 0.18f));
             gameGain = Mathf.MoveTowards(gameGain, tGame, dt * 0.1f);

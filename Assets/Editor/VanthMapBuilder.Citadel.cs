@@ -183,6 +183,9 @@ namespace Vanth.EditorTools
             questionnaire.questions = QuestionSetSeed.LoadOrCreate();
             questionnaire.sound = sound;
             flow.questionnaire = questionnaire;
+
+            // After the ending, the gate opens onto the Citadel (its own scene).
+            CitadelGateInstaller.Install(citadelRoot, run, player.GetComponent<PlayerMovement>());
         }
 
         static void ConfigureMusicImport(string path)

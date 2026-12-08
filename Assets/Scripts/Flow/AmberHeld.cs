@@ -20,6 +20,8 @@ namespace Vanth.Flow
         [ColorUsage(false, true)] public Color amber = new Color(1f, 0.52f, 0.16f);
 
         [Range(0, 1)] public float reveal = 1f;
+        /// <summary>Optional: where the light that is left comes from when there is no relay (the Citadel).</summary>
+        public System.Func<float> fractionSource;
 
         Transform core, halo;
         Renderer coreR, haloR;
@@ -56,7 +58,7 @@ namespace Vanth.Flow
 
         void LateUpdate()
         {
-            float f = relay != null && relay.isActiveAndEnabled && relay.LegTimes != null ? (relay.Finished ? 1f : relay.EmberFraction) : 1f;
+            float f = relay != null && relay.isActiveAndEnabled && relay.LegTimes != null ? (relay.Finished ? 1f : relay.EmberFraction) : fractionSource != null ? Mathf.Clamp01(fractionSource()) : 1f;
             float t = Time.time;
             float flicker = 0.88f + 0.12f * Mathf.PerlinNoise(t * 5f, 0.7f);
             if (f < 0.2f) flicker *= 0.5f + 0.5f * Mathf.PerlinNoise(t * 21f, 2.3f); // guttering

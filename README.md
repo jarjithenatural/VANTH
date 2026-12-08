@@ -73,7 +73,7 @@ While a slot is empty, an installed Windows font is borrowed at runtime as a dev
 
 A monumental dark keep stands left of the route, about 1.1 km from the start and 0.4 to 0.5 km from the fins and the Sanctum. It is visible from the menu and from most of the passage, and dominates the skyline from the fins onward. Its sealed gate holds one vertical seam of amber light: it wakes when the Sanctum is lit and flares when you reach the gate. A broken causeway reaches from the gate toward the route; the approach (below) bridges its gaps.
 
-You can reach the gate but not go inside. The forecourt in front of the doors and the causeway are open. The keep has no interior and its doors are solid. Two invisible sealed boxes (`SealedVolume`) cover the keep (everything behind the doors, at any height) and the podium below the terrace. Entering either returns you to your checkpoint, whatever your speed.
+Until the ending you can reach the gate but not go inside (after it, the gate opens: see **The loop**, step 7). The forecourt in front of the doors and the causeway are open. The keep has no interior and its doors are solid. Two invisible sealed boxes (`SealedVolume`) cover the keep (everything behind the doors, at any height) and the podium below the terrace. Entering either returns you to your checkpoint, whatever your speed.
 
 ## The approach to the citadel
 
@@ -117,6 +117,7 @@ A small line in the top-left corner, *Find your way to the Citadel.*, stays visi
 6. **The ending (for now).** At the sealed gate the seam flares under your hand and a closing text plays: the way inside is not yet open. The text changes once all eight echoes are found.
    - The results panel then folds away when you walk off, so you can keep exploring.
    - After the ending, a fall (or the seal) returns you to the gate. **R** begins a new run.
+7. **Inside.** A few seconds after the closing text, the two doors grind apart into the blade walls and the seam goes out, leaving a tall slot of black. Walking into it loads the Citadel, Stage I (below). From then on, the menu's **Continue** resumes inside the Citadel.
 
 | Vessel | Leg | Movement tested |
 |---|---|---|
@@ -129,6 +130,33 @@ A small line in the top-left corner, *Find your way to the Citadel.*, stays visi
 | 6 The Hinge | Low Gallery, High Blades (or the Overlook dead end) | slide, momentum gap, wall-jump climb, wall kicks, lift |
 | 7 The Last Landing | the Drift, then the Low Way or the Stack (or the Spur dead end) | unstable stones, ferry, slide bridge, tower climb |
 | 8 The Sealed Gate | the broken causeway | unstable stones, lift, precise gaps |
+
+## Citadel, Stage I: The Threshold
+
+A separate scene, `Assets/Scenes/Citadel/Citadel_Stage_01_TheThreshold.unity`, reached through the Firmament's gate after the ending. It reuses the player, camera, movement, checkpoints, amber light, pause menu, settings and audio of the Firmament. The Firmament scene itself only gained the gate passage (`CitadelPassage` on `TheCitadel`, a black plane behind the doors, and the doors' static flags cleared so they can move).
+
+Planned for 25 to 35 minutes on a first play. No enemies.
+
+| Area | Where (m) | What happens |
+|---|---|---|
+| 1 Entrance | z -70..170 | Forecourt under the sky, a 280 x 480 m facade with one 36 x 260 m opening, five frames each smaller than the last, then the throat: ribs, ceiling slits and three voids in the floor. The wind fades out as you go in; drones and stone reverb take over. |
+| 2 Hall of Arrival | z 170..466 | A balcony, a 40 m stair of giant steps down to the floor, two rows of 160 m pillars converging toward the far end, high walkways, ceiling slits with shafts of white light, suspended formations turning slowly, sealed doors that never open. |
+| 3 Three fragments | in the hall | **Triangle:** behind a stone in the left wall; worn grooves in the floor show which way it moves; push it from the hall side. **Ring:** in a cage hung 34 m up; climb the stones along the right wall to a gallery and pull the lever; the counterweight rises, the cage comes down. **Square:** in plain sight on a slab hovering under an opening in the ceiling. One panel on the left walkway stands further out than the others and breathes; behind it is a shaft with ledges up its walls, then a beam across the hall that ends above the slab. |
+| 4 The door | z 420..476 | A dais and a sealed door with three recesses. Placing the three fragments dims the light, wakes the recesses, and three lines are shown, built from your answers to the opening questions (`VanthProfile`; neutral lines if they were skipped). Then the door sinks. |
+| 5 The descent | z 476..766 | Behind the door, a stair of 120 giant steps goes down 120 m into the dark; the lines along the walls fade; at the bottom a black opening. Walking into it ends the stage. Stage II does not exist yet, so the game returns to the title. |
+
+- **The amber light** burns only in the climbing zones (the throat, the gallery climb, the shaft, the beam). Each zone gives a fresh light on entry; it holds steady everywhere else and recovers outside the zones. If it runs out, you return to the last checkpoint.
+- **Checkpoints:** forecourt, balcony, hall floor, the top of the shaft, behind the door.
+- **Saving:** progress (checkpoint, fragments taken and set, stone, lever, panel, door) is kept in PlayerPrefs under `VANTH.Citadel.*`. **Begin** (new journey) clears it.
+- **Hints, no markers:** light leaking around the stone, the grooves, the cage visible from the floor, dust and moving air at the odd panel, the beam visible from below. The only on-screen help is a small dot with a one-word verb when something can be used.
+
+**Rebuilding:** **VANTH > Citadel > Build Stage 01 - The Threshold** (`Assets/Editor/Citadel/VanthCitadelBuilder.cs` and `.Areas.cs`) regenerates the scene. It refuses to run over unsaved changes in an open scene, writes only its own scene file, then reopens the scene you had open. **VANTH > Citadel > Install Gate Passage In Firmament** (`CitadelGateInstaller.cs`) re-adds the gate passage to the Firmament scene; **Build Suspended Map** does it too.
+
+**Blender kit:** `ArtSource/Blender/Citadel/vanth_citadel_kit.py` builds the pillar, rib, fragments, wheel, lever, cage and the three suspended forms, saves `VANTH_CitadelKit.blend` and exports them to `Assets/Art/Models/Citadel/`:
+
+```
+blender -b --factory-startup --python ArtSource/Blender/Citadel/vanth_citadel_kit.py
+```
 
 ## Controls
 
@@ -143,6 +171,7 @@ A small line in the top-left corner, *Find your way to the Citadel.*, stays visi
 | Pause menu | Esc (gamepad: Start) |
 | Skip the introduction | hold Space or Enter (gamepad: hold A) |
 | Answer a question | Up/Down, then Enter (gamepad: d-pad or stick, then A; B goes back) |
+| Interact (in the Citadel: push, pull, take, place, press) | E or left mouse (gamepad: X) |
 
 ## Movement
 
@@ -234,7 +263,8 @@ The whole map is generated from code. The only imported art is the Blender megas
 - `Assets/Scripts/Relay/`: the game loop (`RelayRun`), HUD, vessels and echoes.
 - `Assets/Audio/Music/`: music tracks.
 - `Assets/Scripts/Checkpoints/`: checkpoints, respawn and the citadel seal (`SealedVolume`).
-- `Assets/Scenes/`: `VANTH_Suspended` (main), plus the older test scenes.
+- `Assets/Scenes/`: `VANTH_Suspended` (main, the Firmament), `Citadel/Citadel_Stage_01_TheThreshold`, plus the older test scenes.
+- `Assets/Citadel/`: the Citadel's scripts (`Scripts/`, namespace `Vanth.Citadel`: the stage director `CitadelStage`, the light `CitadelLight`, `CitadelAmbience`, the puzzles `SlidingStone`, `Lever`, `CounterweightLift`, `HiddenPanel`, `Fragment`, `FragmentDoor`, the `Interactor`, `CitadelSave`, `CitadelPassage`), its materials, meshes and grade. Kit models are in `Assets/Art/Models/Citadel/`, their Blender source in `ArtSource/Blender/Citadel/`.
 - `AgentScripts/`: editor automation for play-testing through the Unity pipeline CLI. It is kept outside `Assets/` so it is not compiled into the game.
   - `PlayTest.cs`: bots for run, slide, jump and surf.
   - `RelayBot.cs`: a full no-teleport playthrough of the relay up to the Sanctum.
@@ -244,7 +274,8 @@ The whole map is generated from code. The only imported art is the Blender megas
   - `Stress.cs`: the collision stress test.
   - `EchoTest.cs`: checks that echoes have clearance and can be picked up.
   - `FlowTest.cs`: menu, settings, language, glyph coverage, intro, sensitivity, pause, persistence and citadel tests, plus the questionnaire (`Questions`, `QuestionsPersist` after a Play Mode restart, `QuestionGlyphs`, `PadMenu`; keyboard and gamepad presses are simulated through the Input System). The game now starts in the menu, so run `FlowTest.QuickPlay` before the gameplay bots.
-  - `play.sh`: a reliable play-mode start.
+  - `play.sh`: a reliable play-mode start. `recompile.sh`: refresh, recompile and print compile errors.
+  - `CitadelTest.cs`: the Citadel. `Climbs` (gallery, shaft, beam, throat, driven like a player), `Puzzles` (the three fragments, the door and revelation, the descent), `LightOut`, `Exit`, `PutShot`, and `CitadelGate.Walk` (in the Firmament: open the gate and walk through).
   - `ArtShots.cs` and `art_cycle.sh`: apply the art pass, then photograph every checkpoint from the player camera and report draw calls and triangles.
 
 Saved progress (echoes, best times, the last vessel lit), settings (language, sensitivity) and the questionnaire answers are stored in PlayerPrefs under `VANTH.*`.
