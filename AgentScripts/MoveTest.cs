@@ -171,7 +171,8 @@ public static class MoveTest
             float t0 = Time.time; int air = 0, ticks = 0;
             float targetZ = p.goingDown ? zFoot + dirSign * 2f : zTop - dirSign * 2f;
             bool reached = false;
-            while (Time.time - t0 < 25f)
+            float limit = 25f + Mathf.Abs(zFoot - zTop) / 4f; // crouch-walk is 5 m/s: the long descent needs a minute
+            while (Time.time - t0 < limit)
             {
                 Set(new Vector2(0, 1), p.crouch, p.slide, p.run);
                 await Frame();

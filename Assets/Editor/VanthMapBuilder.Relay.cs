@@ -99,6 +99,12 @@ namespace Vanth.EditorTools
             Block(g, "Stem", new Vector3(1.5f, 1.2f, 1.5f), new Vector3(0, 0.6f, 0), mDark, 0.06f);
             Block(g, "Basin", new Vector3(2.6f, 0.35f, 2.6f), new Vector3(0, 1.8f, 0), mWarm, 0.05f);
             var core = Block(g, "Core", new Vector3(0.45f, 1.5f, 0.45f), new Vector3(0, 2.15f, 0), mEmber, 0f, false);
+            // Production art (Assets/Art/Models/Relay, see Assets/Art/ASSETS.md): the HD body replaces the look of
+            // Base/Stem/Basin, whose colliders stay exactly as they were; the HD crystal replaces Core.
+            if (VRPiece(g, "Body", "VR_Vessel_Body", "M_VR_Vessel", Vector3.zero, true) != null)
+                foreach (var n in new[] { "Base", "Stem", "Basin" }) Object.DestroyImmediate(g.Find(n).GetComponent<MeshRenderer>());
+            var coreHD = VRPiece(g, "CoreHD", "VR_Vessel_Core", "M_VR_VesselCore", new Vector3(0, 2.15f, 0), false);
+            if (coreHD != null) { Object.DestroyImmediate(core); core = coreHD; core.name = "Core"; }
             // The column starts above head height, so up close you see the glowing core, not a wall of light.
             var beam = Block(g, "LightColumn", new Vector3(0.7f, 700f, 0.7f), new Vector3(0, 4.2f, 0), mBeam, 0f, false);
             var br = beam.GetComponent<MeshRenderer>();
@@ -125,13 +131,79 @@ namespace Vanth.EditorTools
             vessels.Add(v);
         }
 
+        const string VRModelDir = "Assets/Art/Models/Relay", VRMatDir = "Assets/Art/Materials/Relay";
+
+        /// Swaps the production Relay kit into the open Firmament scene in place (same result as a rebuild for the
+        /// vessels and echoes, without regenerating anything else). Colliders, components and positions are untouched.
+        [MenuItem("VANTH/Install Relay Art (in place)")]
+        public static string InstallRelayArt()
+        {
+            int nv = 0, ne = 0;
+            foreach (var v in Object.FindObjectsByType<Vessel>(FindObjectsInactive.Include))
+            {
+                var g = v.transform;
+                if (g.Find("Body") == null && VRPiece(g, "Body", "VR_Vessel_Body", "M_VR_Vessel", Vector3.zero, true) != null)
+                {
+                    GameObjectUtility.SetStaticEditorFlags(g.Find("Body").gameObject, GameObjectUtility.GetStaticEditorFlags(g.Find("Base").gameObject));
+                    foreach (var n in new[] { "Base", "Stem", "Basin" })
+                    {
+                        var r = g.Find(n) ? g.Find(n).GetComponent<MeshRenderer>() : null;
+                        if (r != null) Object.DestroyImmediate(r);
+                    }
+                    nv++;
+                }
+                var old = g.Find("Core");
+                if (old != null && old.GetComponent<MeshFilter>().sharedMesh.name != "VR_Vessel_Core")
+                {
+                    var hd = VRPiece(g, "Core", "VR_Vessel_Core", "M_VR_VesselCore", new Vector3(0, 2.15f, 0), false);
+                    if (hd != null) { hd.transform.SetSiblingIndex(old.GetSiblingIndex()); Object.DestroyImmediate(old.gameObject); v.core = hd.GetComponent<Renderer>(); EditorUtility.SetDirty(v); }
+                }
+            }
+            foreach (var e in Object.FindObjectsByType<Echo>(FindObjectsInactive.Include))
+            {
+                if (e.visual == null) continue;
+                var tab = e.visual.Find("Tablet");
+                if (tab != null && tab.GetComponent<MeshFilter>().sharedMesh.name == "VR_Echo_Tablet") continue;
+                if (VRPiece(e.visual, "Tablet", "VR_Echo_Tablet", "M_VR_Echo", Vector3.zero, false) == null) continue;
+                if (tab != null) Object.DestroyImmediate(tab.gameObject);
+                var cap = e.visual.Find("Cap");
+                if (cap != null) Object.DestroyImmediate(cap.gameObject);
+                ne++;
+            }
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (nv + ne > 0) { UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene); UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); }
+            return $"[map] Relay art installed: {nv} vessels, {ne} echoes";
+        }
+
+        /// One production Relay-kit mesh (no collider). Null if the export or its material is missing, so the
+        /// caller keeps its placeholder.
+        static GameObject VRPiece(Transform parent, string name, string model, string material, Vector3 localPos, bool castShadows)
+        {
+            Mesh mesh = null;
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath($"{VRModelDir}/{model}.fbx")) if (o is Mesh m) { mesh = m; break; }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{VRMatDir}/{material}.mat");
+            if (mesh == null || mat == null) { Debug.LogWarning($"[map] Relay kit: {model} or {material} missing, keeping the placeholder"); return null; }
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            if (!castShadows) GameObjectUtility.SetStaticEditorFlags(go, 0);
+            return go;
+        }
+
         static void Echo(Transform parent, int id, Vector3 pos, float radius, string text)
         {
             var g = Group($"Echo_{id}", parent);
             g.position = pos;
             var vis = Group("Visual", g);
-            Block(vis, "Tablet", new Vector3(0.5f, 0.9f, 0.14f), new Vector3(0, -0.45f, 0), mEcho, 0.03f, false);
-            Block(vis, "Cap", new Vector3(0.62f, 0.08f, 0.22f), new Vector3(0, 0.45f, 0), mDark, 0f, false);
+            if (VRPiece(vis, "Tablet", "VR_Echo_Tablet", "M_VR_Echo", Vector3.zero, false) == null)
+            {
+                Block(vis, "Tablet", new Vector3(0.5f, 0.9f, 0.14f), new Vector3(0, -0.45f, 0), mEcho, 0.03f, false);
+                Block(vis, "Cap", new Vector3(0.62f, 0.08f, 0.22f), new Vector3(0, 0.45f, 0), mDark, 0f, false);
+            }
             foreach (var r in vis.GetComponentsInChildren<MeshRenderer>()) GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
             var lg = new GameObject("Glow");
             lg.transform.SetParent(g, false);

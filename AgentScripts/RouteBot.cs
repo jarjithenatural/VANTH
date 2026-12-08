@@ -129,6 +129,7 @@ public static class RouteBot
                             case ApproachCourse.Kind.Climb:
                             {
                                 if (p.y > target.y + 0.25f) climbedOut = true;
+                                if (climbedOut && pm.IsGrounded && p.y < target.y - 0.5f) climbedOut = false; // fell back in: climb again
                                 if (climbedOut)
                                 {
                                     mv = new Vector2(0, 1);
@@ -145,7 +146,12 @@ public static class RouteBot
                                 Vector3 toward = side;
                                 if (hitA && hitB) toward = ha.distance < hb.distance ? side : -side;
                                 else if (hitB) toward = -side;
-                                Vector3 hold = H(from - p); hold -= toward * Vector3.Dot(hold, toward); // stay between the walls, where the climb started
+                                // Stay between the walls where the climb started. When the exit lies over an end wall of
+                                // the chimney, hug that wall instead (as a player would), so the last kick clears the lip.
+                                Vector3 hold = H(from - p); hold -= toward * Vector3.Dot(hold, toward);
+                                Vector3 toExit = H(target - p); toExit -= toward * Vector3.Dot(toExit, toward);
+                                if (toExit.magnitude > 1f && Physics.Raycast(p + Vector3.up, toExit.normalized, out var hr0, toExit.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                                    hold = hr0.distance > 0.9f ? toExit.normalized * (hr0.distance - 0.7f) : Vector3.zero;
                                 if (pm.IsGrounded)
                                 {
                                     float wallDist = toward == side ? (hitA ? ha.distance : 9f) : (hitB ? hb.distance : 9f);

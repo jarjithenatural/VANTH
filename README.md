@@ -250,7 +250,7 @@ blender -b --factory-startup --python ArtSource/Blender/vanth_megastructures.py
 
 ## Rebuilding the map
 
-The whole map is generated from code. The only imported art is the Blender megastructure kit:
+The whole map is generated from code. The imported art is the Blender megastructure kit and the Relay kit (the HD Vessel and Echo models in `Assets/Art/Models/Relay`, see `Assets/Art/ASSETS.md`). The builder swaps them in for the placeholder blocks and keeps the blocks' colliders; if an export is missing it keeps the placeholder. **VANTH > Install Relay Art (in place)** puts them into the open Firmament scene without rebuilding anything else.
 
 - **VANTH > Build Suspended Map** (`Assets/Editor/VanthMapBuilder.cs`, `VanthMapBuilder.Relay.cs`, `VanthMapBuilder.Citadel.cs` and `VanthMapBuilder.Approach.cs`) regenerates:
   - the scene
