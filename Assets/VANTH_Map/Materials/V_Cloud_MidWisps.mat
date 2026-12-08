@@ -35,9 +35,9 @@ Material:
     - _Scale2: 2.3
     - _Softness: 0.3
     m_Colors:
-    - _Color: {r: 0.86, g: 0.88, b: 0.91, a: 1}
+    - _Color: {r: 0.8, g: 0.84, b: 0.89, a: 1}
     - _Scroll1: {r: 0.003, g: 0.0015, b: 0, a: 0}
     - _Scroll2: {r: -0.0015, g: 0.002, b: 0, a: 0}
-    - _ShadowColor: {r: 0.6, g: 0.64, b: 0.7, a: 1}
+    - _ShadowColor: {r: 0.53, g: 0.58, b: 0.66, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

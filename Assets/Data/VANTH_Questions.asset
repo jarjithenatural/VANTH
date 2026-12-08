@@ -1,0 +1,188 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8acc0d843daa0884cae09600d832968c, type: 3}
+  m_Name: VANTH_Questions
+  m_EditorClassIdentifier: Assembly-CSharp::Vanth.Flow.QuestionSet
+  closingEnglish: That is what remains.
+  closingGeorgian: "\u10D4\u10E1 \u10D0\u10E0\u10D8\u10E1 \u10D8\u10E1, \u10E0\u10D0\u10EA \u10D3\u10D0\u10E0\u10E9\u10D0."
+  questions:
+  - id: life
+    english: Was it a good life?
+    georgian: "\u10D9\u10D0\u10E0\u10D2\u10D8 \u10EA\u10EE\u10DD\u10D5\u10E0\u10D4\u10D1\u10D0 \u10D8\u10E7\u10DD?"
+    answers:
+    - english: Good enough. I wanted to see more of it.
+      georgian: "\u10E1\u10D0\u10D9\u10DB\u10D0\u10E0\u10D8\u10E1\u10D0\u10D3. \u10DB\u10D4\u10E2\u10D8\u10E1 \u10DC\u10D0\u10EE\u10D5\u10D0 \u10DB\u10D8\u10DC\u10D3\u10DD\u10D3\u10D0."
+      curiosity: 2
+      regret: 0
+      fear: 0
+    - english: No. Not the way it should have been.
+      georgian: "\u10D0\u10E0\u10D0. \u10D8\u10E1\u10D4 \u10D0\u10E0 \u10D8\u10E7\u10DD, \u10E0\u10DD\u10D2\u10DD\u10E0\u10EA \u10E3\u10DC\u10D3\u10D0 \u10E7\u10DD\u10E4\u10D8\u10DA\u10D8\u10E7\u10DD."
+      curiosity: 0
+      regret: 2
+      fear: 0
+    - english: I was too careful to find out.
+      georgian: "\u10D6\u10D4\u10D3\u10DB\u10D4\u10E2\u10D0\u10D3 \u10E4\u10E0\u10D7\u10EE\u10D8\u10DA\u10D8 \u10D5\u10D8\u10E7\u10D0\u10D5\u10D8, \u10E0\u10DD\u10DB \u10D2\u10D0\u10DB\u10D4\u10D2\u10DD."
+      curiosity: 0
+      regret: 0
+      fear: 2
+  - id: death
+    english: Do you remember how you died?
+    georgian: "\u10D2\u10D0\u10EE\u10E1\u10DD\u10D5\u10E1, \u10E0\u10DD\u10D2\u10DD\u10E0 \u10DB\u10DD\u10D9\u10D5\u10D3\u10D8?"
+    answers:
+    - english: Yes. I would rather not.
+      georgian: "\u10D9\u10D8. \u10EF\u10DD\u10D1\u10E1, \u10D0\u10E0 \u10D2\u10D0\u10D5\u10D8\u10EE\u10E1\u10D4\u10DC\u10DD."
+      curiosity: 0
+      regret: 0
+      fear: 2
+    - english: No. I want to.
+      georgian: "\u10D0\u10E0\u10D0. \u10DB\u10D8\u10DC\u10D3\u10D0, \u10D2\u10D0\u10D5\u10D8\u10D2\u10DD."
+      curiosity: 2
+      regret: 0
+      fear: 0
+    - english: Parts of it. Someone was there.
+      georgian: "\u10DC\u10D0\u10EC\u10D8\u10DA\u10DD\u10D1\u10E0\u10D8\u10D5. \u10D5\u10D8\u10E6\u10D0\u10EA \u10D8\u10E5 \u10D8\u10E7\u10DD."
+      curiosity: 0
+      regret: 2
+      fear: 0
+  - id: survive
+    english: Something wanted you dead. What did you do?
+    georgian: "\u10E0\u10D0\u10E6\u10D0\u10EA\u10D0\u10E1 \u10E8\u10D4\u10DC\u10D8 \u10E1\u10D8\u10D9\u10D5\u10D3\u10D8\u10DA\u10D8 \u10E1\u10E3\u10E0\u10D3\u10D0. \u10E0\u10D0 \u10E5\u10D4\u10DC\u10D8?"
+    answers:
+    - english: Ran.
+      georgian: "\u10D2\u10D0\u10D5\u10D8\u10E5\u10D4\u10EA\u10D8."
+      curiosity: 0
+      regret: 0
+      fear: 2
+    - english: Turned to see what it was.
+      georgian: "\u10DB\u10DD\u10D5\u10D1\u10E0\u10E3\u10DC\u10D3\u10D8, \u10E0\u10DD\u10DB \u10D3\u10D0\u10DB\u10D4\u10DC\u10D0\u10EE\u10D0, \u10E0\u10D0 \u10D8\u10E7\u10DD."
+      curiosity: 2
+      regret: 0
+      fear: 0
+    - english: Left someone behind to get away.
+      georgian: "\u10D5\u10D8\u10E6\u10D0\u10EA \u10DB\u10D8\u10D5\u10D0\u10E2\u10DD\u10D5\u10D4, \u10E0\u10DD\u10DB \u10D2\u10D0\u10D3\u10D0\u10D5\u10E0\u10E9\u10D4\u10DC\u10D8\u10DA\u10D8\u10E7\u10D0\u10D5\u10D8."
+      curiosity: 0
+      regret: 2
+      fear: 0
+  - id: name
+    english: Who still says your name?
+    georgian: "\u10D5\u10D8\u10DC \u10EC\u10D0\u10E0\u10DB\u10DD\u10D7\u10E5\u10D5\u10D0\u10DB\u10E1 \u10EF\u10D4\u10E0 \u10D9\u10D8\u10D3\u10D4\u10D5 \u10E8\u10D4\u10DC\u10E1 \u10E1\u10D0\u10EE\u10D4\u10DA\u10E1?"
+    answers:
+    - english: Someone. Not for much longer.
+      georgian: "\u10D5\u10D8\u10E6\u10D0\u10EA. \u10D3\u10D8\u10D3\u10EE\u10D0\u10DC\u10E1 \u10D0\u10E6\u10D0\u10E0."
+      curiosity: 0
+      regret: 0
+      fear: 2
+    - english: No one. I gave them reasons not to.
+      georgian: "\u10D0\u10E0\u10D0\u10D5\u10D8\u10DC. \u10DB\u10D8\u10D6\u10D4\u10D6\u10D4\u10D1\u10D8 \u10DB\u10D8\u10D5\u10D4\u10EA\u10D8, \u10E0\u10DD\u10DB \u10D0\u10E6\u10D0\u10E0 \u10D4\u10D7\u10E5\u10D5\u10D0\u10D7."
+      curiosity: 0
+      regret: 2
+      fear: 0
+    - english: It doesn't matter. I want to know where I am.
+      georgian: "\u10D0\u10E0 \u10DB\u10D0\u10D8\u10DC\u10E2\u10D4\u10E0\u10D4\u10E1\u10D4\u10D1\u10E1. \u10DB\u10D8\u10DC\u10D3\u10D0 \u10D5\u10D8\u10EA\u10DD\u10D3\u10D4, \u10E1\u10D0\u10D3 \u10D5\u10D0\u10E0."
+      curiosity: 2
+      regret: 0
+      fear: 0
+  - id: after
+    english: Before this, did you believe anything came after?
+    georgian: "\u10D0\u10E5\u10D0\u10DB\u10D3\u10D4 \u10D2\u10EF\u10D4\u10E0\u10DD\u10D3\u10D0, \u10E0\u10DD\u10DB \u10E1\u10D8\u10D9\u10D5\u10D3\u10D8\u10DA\u10D8\u10E1 \u10E8\u10D4\u10DB\u10D3\u10D4\u10D2 \u10E0\u10D0\u10E6\u10D0\u10EA \u10D0\u10E0\u10D8\u10E1?"
+    answers:
+    - english: No. Either I was wrong, or this is something else.
+      georgian: "\u10D0\u10E0\u10D0. \u10D0\u10DC \u10D5\u10EA\u10D3\u10D4\u10D1\u10DD\u10D3\u10D8, \u10D0\u10DC \u10D4\u10E1 \u10E1\u10EE\u10D5\u10D0 \u10E0\u10D0\u10DB\u10D4\u10D0."
+      curiosity: 2
+      regret: 0
+      fear: 0
+    - english: Yes. This is not what I was promised.
+      georgian: "\u10D9\u10D8. \u10D4\u10E1 \u10D8\u10E1 \u10D0\u10E0 \u10D0\u10E0\u10D8\u10E1, \u10E0\u10D0\u10EA \u10D3\u10D0\u10DB\u10DE\u10D8\u10E0\u10D3\u10DC\u10D4\u10DC."
+      curiosity: 0
+      regret: 1
+      fear: 1
+    - english: I tried not to think about it.
+      georgian: "\u10D5\u10EA\u10D3\u10D8\u10DA\u10DD\u10D1\u10D3\u10D8, \u10D0\u10DB\u10D0\u10D6\u10D4 \u10D0\u10E0 \u10DB\u10D4\u10E4\u10D8\u10E5\u10E0\u10D0."
+      curiosity: 0
+      regret: 0
+      fear: 2
+  - id: afraid
+    english: What were you most afraid of?
+    georgian: "\u10E7\u10D5\u10D4\u10DA\u10D0\u10D6\u10D4 \u10DB\u10D4\u10E2\u10D0\u10D3 \u10E0\u10D8\u10E1\u10D8 \u10D2\u10D4\u10E8\u10D8\u10DC\u10DD\u10D3\u10D0?"
+    answers:
+    - english: Pain.
+      georgian: "\u10E2\u10D9\u10D8\u10D5\u10D8\u10DA\u10D8\u10E1."
+      curiosity: 0
+      regret: 0
+      fear: 2
+    - english: Being alone at the end.
+      georgian: "\u10D1\u10DD\u10DA\u10DD\u10E1 \u10DB\u10D0\u10E0\u10E2\u10DD \u10D3\u10D0\u10E0\u10E9\u10D4\u10DC\u10D8\u10E1."
+      curiosity: 0
+      regret: 1
+      fear: 1
+    - english: Not knowing.
+      georgian: "\u10D0\u10E0\u10EA\u10DD\u10D3\u10DC\u10D8\u10E1."
+      curiosity: 2
+      regret: 0
+      fear: 0
+  - id: alone
+    english: You are not alone here. Does that help?
+    georgian: "\u10D0\u10E5 \u10DB\u10D0\u10E0\u10E2\u10DD \u10D0\u10E0 \u10EE\u10D0\u10E0. \u10D4\u10E1 \u10D2\u10D0\u10DB\u10E8\u10D5\u10D8\u10D3\u10D4\u10D1\u10E1?"
+    answers:
+    - english: No.
+      georgian: "\u10D0\u10E0\u10D0."
+      curiosity: 0
+      regret: 0
+      fear: 2
+    - english: Who else is here?
+      georgian: "\u10D5\u10D8\u10DC \u10D0\u10E0\u10D8\u10E1 \u10D9\u10D8\u10D3\u10D4\u10D5 \u10D0\u10E5?"
+      curiosity: 2
+      regret: 0
+      fear: 0
+    - english: That depends on who they were to me.
+      georgian: "\u10D8\u10DB\u10D0\u10D6\u10D4\u10D0 \u10D3\u10D0\u10DB\u10DD\u10D9\u10D8\u10D3\u10D4\u10D1\u10E3\u10DA\u10D8, \u10D5\u10D8\u10DC \u10D8\u10E7\u10D5\u10DC\u10D4\u10DC \u10E9\u10D4\u10DB\u10D7\u10D5\u10D8\u10E1."
+      curiosity: 0
+      regret: 2
+      fear: 0
+  - id: back
+    english: If you could go back for one more day, what would you give?
+    georgian: "\u10E3\u10D9\u10D0\u10DC \u10E0\u10DD\u10DB \u10D3\u10D0\u10D1\u10E0\u10E3\u10DC\u10D4\u10D1\u10D0 \u10E8\u10D4\u10D2\u10D4\u10EB\u10DA\u10DD\u10E1 \u10D9\u10D8\u10D3\u10D4\u10D5 \u10D4\u10E0\u10D7\u10D8 \u10D3\u10E6\u10D8\u10D7, \u10E0\u10D0\u10E1 \u10D2\u10D0\u10D8\u10E6\u10D4\u10D1\u10D3\u10D8?"
+    answers:
+    - english: Anything. I am not finished.
+      georgian: "\u10E7\u10D5\u10D4\u10DA\u10D0\u10E4\u10D4\u10E0\u10E1. \u10EF\u10D4\u10E0 \u10D0\u10E0 \u10D3\u10D0\u10DB\u10D8\u10E1\u10E0\u10E3\u10DA\u10D4\u10D1\u10D8\u10D0."
+      curiosity: 0
+      regret: 2
+      fear: 0
+    - english: Nothing. I want to see what is here.
+      georgian: "\u10D0\u10E0\u10D0\u10E4\u10D4\u10E0\u10E1. \u10DB\u10D8\u10DC\u10D3\u10D0 \u10D5\u10DC\u10D0\u10EE\u10DD, \u10E0\u10D0 \u10D0\u10E0\u10D8\u10E1 \u10D0\u10E5."
+      curiosity: 2
+      regret: 0
+      fear: 0
+    - english: I would not go back. Not to that.
+      georgian: "\u10D0\u10E0 \u10D3\u10D0\u10D5\u10D1\u10E0\u10E3\u10DC\u10D3\u10D4\u10D1\u10DD\u10D3\u10D8. \u10D8\u10E5 \u2014 \u10D0\u10E0\u10D0."
+      curiosity: 0
+      regret: 0
+      fear: 2
+  - id: end
+    english: Something is waiting at the end of this. Will you go to it?
+    georgian: "\u10D0\u10DB \u10D2\u10D6\u10D8\u10E1 \u10D1\u10DD\u10DA\u10DD\u10E1 \u10E0\u10D0\u10E6\u10D0\u10EA \u10D2\u10D4\u10DA\u10DD\u10D3\u10D4\u10D1\u10D0. \u10DB\u10D8\u10EE\u10D5\u10D0\u10DA?"
+    answers:
+    - english: Yes.
+      georgian: "\u10D9\u10D8."
+      curiosity: 2
+      regret: 0
+      fear: 0
+    - english: I don't have a choice.
+      georgian: "\u10D0\u10E0\u10E9\u10D4\u10D5\u10D0\u10DC\u10D8 \u10D0\u10E0 \u10DB\u10D0\u10E5\u10D5\u10E1."
+      curiosity: 0
+      regret: 1
+      fear: 1
+    - english: Not if I can help it.
+      georgian: "\u10D7\u10E3 \u10E8\u10D4\u10D5\u10EB\u10D4\u10DA\u10D8, \u10D0\u10E0\u10D0."
+      curiosity: 0
+      regret: 0
+      fear: 2

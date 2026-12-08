@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.InputSystem; // InputControlExtensions.WriteValueIntoEvent (device simulation)
 using Parkour.Player;
 using Vanth.Flow;
 
@@ -119,7 +120,10 @@ public static class FlowTest
     {
         var g = GameFlow.Instance;
         bool ok = g.Choose(g.VisibleItems().Contains("menu.start") ? "menu.start" : "menu.anew");
-        return $"{Ok(ok && g.Current == GameFlow.State.Intro)} intro started, state={g.Current}";
+        // A first passage opens with the questionnaire: skip it (without saving) to reach the introduction.
+        bool asked = g.Current == GameFlow.State.Questions;
+        if (asked) Questionnaire.Instance.Skip();
+        return $"{Ok(ok && (g.Current == GameFlow.State.Intro || asked))} intro started, state={g.Current}{(asked ? " (questionnaire skipped)" : "")}";
     }
 
     public static string IntroState()
@@ -270,4 +274,159 @@ public static class FlowTest
     }
 
     public static async Task<string> QuickPlay() { Begin(); await Real(1.5f); return await Skip(); }
+
+    // ---------------------------------------------------------------- questionnaire
+    // Real devices are simulated through the Input System: the system keyboard gets key states queued,
+    // and a virtual gamepad is added for the controller path (and removed afterwards).
+    static async Task Tap<T>(UnityEngine.InputSystem.InputControl<T> control, T down, T up) where T : struct
+    {
+        var dev = control.device;
+        using (UnityEngine.InputSystem.LowLevel.StateEvent.From(dev, out var ev)) { control.WriteValueIntoEvent(down, ev); UnityEngine.InputSystem.InputSystem.QueueEvent(ev); }
+        await Frame(); await Frame();
+        using (UnityEngine.InputSystem.LowLevel.StateEvent.From(dev, out var ev)) { control.WriteValueIntoEvent(up, ev); UnityEngine.InputSystem.InputSystem.QueueEvent(ev); }
+        await Frame(); await Frame();
+    }
+    static Task Key(UnityEngine.InputSystem.Key k) => Tap(UnityEngine.InputSystem.Keyboard.current[k], 1f, 0f);
+    static Task Pad(UnityEngine.InputSystem.Gamepad gp, Func<UnityEngine.InputSystem.Gamepad, UnityEngine.InputSystem.Controls.ButtonControl> b) => Tap(b(gp), 1f, 0f);
+    static Task Stick(UnityEngine.InputSystem.Gamepad gp, Vector2 v) => Tap(gp.leftStick, v, Vector2.zero);
+    static async Task<bool> Until(Func<bool> cond, float timeout) { float t = Time.realtimeSinceStartup + timeout; while (!cond() && Time.realtimeSinceStartup < t) await Frame(); return cond(); }
+
+    /// <summary>From the title: back out of the first question, then answer all of them with keyboard, gamepad
+    /// and the test API; check the saved answers and scores and the hand-over to the introduction.</summary>
+    public static async Task<string> Questions()
+    {
+        var sb = new StringBuilder();
+        var g = GameFlow.Instance; var q = Questionnaire.Instance;
+        if (q == null) return "FAIL no Questionnaire in the scene";
+        VanthProfile.Clear();
+        sb.AppendLine($"{Ok(q.ShouldAsk && q.QuestionCount >= 3)} questions to ask: {q.QuestionCount}");
+        await Real(1.5f);
+
+        // Begin, then back out from the first question: the title returns and nothing is saved.
+        g.Choose(g.VisibleItems().Contains("menu.start") ? "menu.start" : "menu.anew");
+        sb.AppendLine($"{Ok(g.Current == GameFlow.State.Questions && g.HideHud)} Begin opens the questionnaire (state {g.Current})");
+        await Until(() => q.AcceptingInput, 8f);
+        sb.AppendLine($"{Ok(q.Veil >= 1f && VanthAudio.Instance.Current == VanthAudio.Mood.Questions)} dark veil {q.Veil:0.00}, mood {VanthAudio.Instance.Current}");
+        await Key(UnityEngine.InputSystem.Key.Escape);
+        bool backed = await Until(() => g.Current == GameFlow.State.Menu, 6f);
+        sb.AppendLine($"{Ok(backed && !VanthProfile.Completed && !q.Running)} Escape on the first question returns to the title (state {g.Current}), nothing saved");
+        await Real(0.8f);
+
+        g.Choose(g.VisibleItems().Contains("menu.start") ? "menu.start" : "menu.anew");
+        int[] expected = new int[q.QuestionCount];
+        // 1: keyboard. Down arrow, Enter.
+        await Until(() => q.AcceptingInput, 8f);
+        await Key(UnityEngine.InputSystem.Key.DownArrow);
+        sb.AppendLine($"{Ok(q.Selected == 1)} keyboard Down moves to answer {q.Selected}");
+        await Key(UnityEngine.InputSystem.Key.Enter); expected[0] = 1;
+        await Until(() => q.Index == 1 && q.AcceptingInput, 6f);
+        sb.AppendLine($"{Ok(q.Index == 1)} keyboard Enter answers; now question {q.Index + 1}");
+
+        // 2 and 3: a gamepad. D-pad twice and South; stick down and South.
+        var pad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("TestPad");
+        try
+        {
+            await Frame();
+            await Pad(pad, p => p.dpad.down); await Pad(pad, p => p.dpad.down);
+            sb.AppendLine($"{Ok(q.Selected == 2)} gamepad d-pad moves to answer {q.Selected}");
+            await Pad(pad, p => p.buttonSouth); expected[1] = 2;
+            await Until(() => q.Index == 2 && q.AcceptingInput, 6f);
+            await Stick(pad, new Vector2(0f, -1f));
+            sb.AppendLine($"{Ok(q.Selected == 1)} gamepad stick moves to answer {q.Selected}");
+            await Pad(pad, p => p.buttonSouth);
+            await Until(() => q.Index == 3 && q.AcceptingInput, 6f);
+            // East goes back one question, with the earlier answer still marked.
+            await Pad(pad, p => p.buttonEast);
+            await Until(() => q.Index == 2 && q.AcceptingInput, 6f);
+            sb.AppendLine($"{Ok(q.Index == 2 && q.Selected == 1)} gamepad East goes back to question {q.Index + 1}, previous answer {q.Selected} kept");
+            await Stick(pad, new Vector2(0f, 1f));
+            await Pad(pad, p => p.buttonSouth); expected[2] = 0;
+            sb.AppendLine($"{Ok(true)} changed answer 3 to {expected[2]} with stick up + South");
+        }
+        finally { UnityEngine.InputSystem.InputSystem.RemoveDevice(pad); }
+
+        // The rest through the test API.
+        for (int i = 3; i < q.QuestionCount; i++)
+        {
+            await Until(() => q.Index == i && q.AcceptingInput, 6f);
+            expected[i] = (i * 2) % 3;
+            if (!q.Answer(expected[i])) sb.AppendLine($"FAIL could not answer question {i + 1}");
+        }
+        bool toIntro = await Until(() => g.Current == GameFlow.State.Intro, 15f);
+        sb.AppendLine($"{Ok(toIntro && !q.Running)} after the closing line the introduction begins (state {g.Current})");
+
+        // Saved results.
+        VanthProfile.Score(q.questions, expected, out var raw, out var norm);
+        var ids = q.questions.questions.Select(x => x.id).ToArray();
+        bool answersOk = Enumerable.Range(0, ids.Length).All(i => VanthProfile.AnswerFor(ids[i]) == expected[i]);
+        sb.AppendLine($"{Ok(VanthProfile.Completed && answersOk)} saved answers '{VanthProfile.Answers}'");
+        bool scoreOk = Mathf.Approximately(VanthProfile.Curiosity, norm.x) && Mathf.Approximately(VanthProfile.Regret, norm.y) && Mathf.Approximately(VanthProfile.Fear, norm.z);
+        sb.AppendLine($"{Ok(scoreOk && norm.x + norm.y + norm.z > 0f)} hidden measures saved: curiosity {VanthProfile.Curiosity:0.00} ({raw.x}), regret {VanthProfile.Regret:0.00} ({raw.y}), fear {VanthProfile.Fear:0.00} ({raw.z})");
+        sb.AppendLine($"{Ok(!q.ShouldAsk)} not asked again on the next passage");
+        await Real(2f);
+        sb.AppendLine($"INFO veil while the introduction plays: {q.Veil:0.00}");
+        sb.Append(await Skip());
+        return sb.ToString();
+    }
+
+    /// <summary>After restarting Play Mode: the profile is still there and Begin goes straight to the introduction.</summary>
+    public static async Task<string> QuestionsPersist()
+    {
+        var g = GameFlow.Instance; await Real(1.5f);
+        string r = $"{Ok(VanthProfile.Completed && VanthProfile.Answers.Length > 0)} profile kept across sessions: '{VanthProfile.Answers}' c{VanthProfile.Curiosity:0.00} r{VanthProfile.Regret:0.00} f{VanthProfile.Fear:0.00}\n";
+        g.Choose(g.VisibleItems().Contains("menu.start") ? "menu.start" : "menu.anew");
+        r += $"{Ok(g.Current == GameFlow.State.Intro)} Begin goes straight to the introduction (state {g.Current})\n";
+        r += await Skip();
+        // Tests must not leave answers behind: a saved profile hides the questions from the real first passage.
+        VanthProfile.Clear();
+        return r + $"\nINFO test answers cleared (profile completed: {VanthProfile.Completed})";
+    }
+
+    /// <summary>Clears any saved answers so the next Begin asks the questions again.</summary>
+    public static string ForgetAnswers() { VanthProfile.Clear(); return $"profile completed: {VanthProfile.Completed}"; }
+
+    /// <summary>Gamepad on the title menu and Start to pause during play.</summary>
+    public static async Task<string> PadMenu()
+    {
+        var sb = new StringBuilder(); var g = GameFlow.Instance;
+        var pad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("TestPad");
+        try
+        {
+            await Frame();
+            if (g.Current == GameFlow.State.Playing)
+            {
+                await Pad(pad, p => p.startButton);
+                sb.AppendLine($"{Ok(g.Current == GameFlow.State.Paused)} Start pauses (state {g.Current})");
+                int s0 = g.Selected;
+                await Pad(pad, p => p.dpad.down);
+                sb.AppendLine($"{Ok(g.Selected == s0 + 1)} d-pad moves the pause menu selection {s0} -> {g.Selected}");
+                await Pad(pad, p => p.dpad.up);
+                await Pad(pad, p => p.buttonSouth); // Resume is first
+                sb.AppendLine($"{Ok(g.Current == GameFlow.State.Playing)} South on Resume resumes (state {g.Current})");
+                await Pad(pad, p => p.buttonEast);
+                sb.AppendLine($"{Ok(g.Current == GameFlow.State.Playing)} East during play does not pause (it belongs to the player)");
+            }
+            else sb.AppendLine($"FAIL not playing ({g.Current})");
+        }
+        finally { UnityEngine.InputSystem.InputSystem.RemoveDevice(pad); }
+        return sb.ToString();
+    }
+
+    public static string QuestionGlyphs()
+    {
+        var set = Questionnaire.Instance != null ? Questionnaire.Instance.questions : null;
+        if (set == null) return "FAIL no question set";
+        var sb = new StringBuilder();
+        foreach (bool ka in new[] { false, true })
+        {
+            var all = new StringBuilder(set.Closing(ka));
+            foreach (var q in set.questions) { all.Append(q.Text(ka)); foreach (var a in q.answers) all.Append(a.Text(ka)); }
+            var font = VanthType.Get(VanthType.Kind.Text, ka);
+            bool ok = VanthType.HasAllGlyphs(font, all.ToString(), out string miss);
+            bool mtavruli = all.ToString().Any(c => c >= 'Ა' && c <= 'Ჿ');
+            sb.AppendLine($"{Ok(ok && !mtavruli)} {(ka ? "Georgian" : "English")} question text covered by '{(font ? string.Join("/", font.fontNames) : "null")}' missing=[{miss}]");
+            if (ka) sb.AppendLine($"{Ok(set.questions.All(q => !string.IsNullOrEmpty(q.georgian) && q.answers.All(a => !string.IsNullOrEmpty(a.georgian))))} every question and answer has Georgian text");
+        }
+        return sb.ToString();
+    }
 }

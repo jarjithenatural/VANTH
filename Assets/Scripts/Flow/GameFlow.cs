@@ -23,7 +23,7 @@ namespace Vanth.Flow
     [DefaultExecutionOrder(-300)]
     public class GameFlow : MonoBehaviour
     {
-        public enum State { Menu, Intro, Playing, Paused, Leaving }
+        public enum State { Menu, Intro, Playing, Paused, Leaving, Questions }
         public enum Page { Main, Settings, Language }
 
         [Header("Scene references")]
@@ -34,6 +34,8 @@ namespace Vanth.Flow
         public RelayRun relay;
         public VanthAudio sound;
         public AmberHeld amber;
+        [Tooltip("Optional: the opening questionnaire, asked before the first passage.")]
+        public Questionnaire questionnaire;
 
         [Header("Menu shot (world space)")]
         public Vector3 menuPosition = new Vector3(-26f, 306.5f, 44f);
@@ -158,9 +160,13 @@ namespace Vanth.Flow
                 case State.Intro:
                     UpdateIntroSkip(dt);
                     break;
+                case State.Questions:
+                    fade = Mathf.MoveTowards(fade, 0f, dt / 1.2f);
+                    PlaceMenuCamera(Time.unscaledTime); // the title shot keeps breathing behind the veil
+                    break;
                 case State.Playing:
                     fade = Mathf.MoveTowards(fade, 0f, dt / 1.2f);
-                    if (EscapeDown()) Pause();
+                    if (VanthInput.Back(false)) Pause();
                     break;
                 case State.Paused:
                     MenuKeys();
@@ -266,7 +272,7 @@ namespace Vanth.Flow
                 Activate(items[1]);
 
             if (Pressed(KeyKind.Confirm)) Activate(items[selected]);
-            if (EscapeDown())
+            if (VanthInput.Back(true))
             {
                 if (CurrentPage != Page.Main) GoPage(Page.Main);
                 else if (Current == State.Paused) Resume();
@@ -279,7 +285,25 @@ namespace Vanth.Flow
             if (Current != State.Menu) return;
             PlayerPrefs.DeleteKey(RelayRun.ProgressKey);
             PlayerPrefs.Save();
-            StartCoroutine(IntroSequence());
+            if (questionnaire != null && questionnaire.ShouldAsk) StartCoroutine(QuestionsThenIntro());
+            else StartCoroutine(IntroSequence());
+        }
+
+        /// The questionnaire first (in the dark, over the title), then the introduction as usual.
+        /// Backing out of the first question returns to the title.
+        IEnumerator QuestionsThenIntro()
+        {
+            SetState(State.Questions);
+            bool backToTitle = false;
+            yield return questionnaire.Run(cancelled => backToTitle = cancelled);
+            if (backToTitle)
+            {
+                SetState(State.Menu);
+                stateTime = 2f; // the title is already there: no second arrival
+                if (sound) sound.SetMood(VanthAudio.Mood.Menu);
+                yield break;
+            }
+            yield return IntroSequence();
         }
 
         public void ContinueJourney()
@@ -438,11 +462,7 @@ namespace Vanth.Flow
 
         void UpdateIntroSkip(float dt)
         {
-            bool held = false;
-#if ENABLE_INPUT_SYSTEM
-            var kb = Keyboard.current;
-            if (kb != null) held = kb.spaceKey.isPressed || kb.enterKey.isPressed;
-#endif
+            bool held = VanthInput.ConfirmHeld();
             skipHold = held && stateTime > 1f ? skipHold + dt : Mathf.MoveTowards(skipHold, 0f, dt * 2f);
         }
 
@@ -452,30 +472,18 @@ namespace Vanth.Flow
         // ------------------------------------------------------------------ input helpers
         enum KeyKind { Up, Down, Left, Right, Confirm }
 
+        /// Keyboard and gamepad (see VanthInput).
         static bool Pressed(KeyKind k)
         {
-#if ENABLE_INPUT_SYSTEM
-            var kb = Keyboard.current;
-            if (kb == null) return false;
             switch (k)
             {
-                case KeyKind.Up: return kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
-                case KeyKind.Down: return kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame;
-                case KeyKind.Left: return kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame;
-                case KeyKind.Right: return kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame;
-                case KeyKind.Confirm: return kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame;
+                case KeyKind.Up: return VanthInput.Pressed(VanthInput.Dir.Up);
+                case KeyKind.Down: return VanthInput.Pressed(VanthInput.Dir.Down);
+                case KeyKind.Left: return VanthInput.Pressed(VanthInput.Dir.Left);
+                case KeyKind.Right: return VanthInput.Pressed(VanthInput.Dir.Right);
+                case KeyKind.Confirm: return VanthInput.Confirm();
             }
-#endif
             return false;
-        }
-
-        static bool EscapeDown()
-        {
-#if ENABLE_INPUT_SYSTEM
-            return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-#else
-            return Input.GetKeyDown(KeyCode.Escape);
-#endif
         }
 
         // ------------------------------------------------------------------ drawing
@@ -500,7 +508,8 @@ namespace Vanth.Flow
             Styles(s);
             GUI.depth = -50;
 
-            if (Current == State.Menu || Current == State.Paused || (Current == State.Leaving && CurrentPage == Page.Main))
+            if (Current == State.Menu || Current == State.Paused || (Current == State.Leaving && CurrentPage == Page.Main)
+                || (Current == State.Questions && questionnaire != null && questionnaire.Veil < 1f))
                 DrawMenu(w, h, s);
             if (Current == State.Intro) DrawIntro(w, h, s);
 
@@ -521,6 +530,7 @@ namespace Vanth.Flow
             bool ka = Loc.IsGeorgian;
             float appear = paused ? 1f : Ease((stateTime - 0.3f) / 1.6f);
             if (Current == State.Leaving) appear = 1f - fade;
+            if (Current == State.Questions) appear = questionnaire != null ? 1f - questionnaire.Veil : 0f;
 
             // Shade the left of the frame for the text; keep the right open to the world.
             var old = GUI.color;

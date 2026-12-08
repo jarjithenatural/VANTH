@@ -105,6 +105,9 @@ namespace Vanth.Flow
             ["lang.en"] = "English",
             ["lang.ka"] = "ქართული",
 
+            // Opening questionnaire (its questions live in the QuestionSet asset).
+            ["q.hint"] = "Up / Down  to choose        Enter or A  to answer        Esc or B  to go back",
+
             // Introduction: one line at a time.
             ["intro.0"] = "There was a life. It ended. Rest did not come.",
             ["intro.1"] = "Now you wander the firmament: stone suspended above an endless sea of cloud.",
@@ -199,6 +202,8 @@ namespace Vanth.Flow
             ["language.title"] = "ენა",
             ["lang.en"] = "English",
             ["lang.ka"] = "ქართული",
+
+            ["q.hint"] = "ზემოთ / ქვემოთ — არჩევა        Enter ან A — პასუხი        Esc ან B — უკან",
 
             ["intro.0"] = "სიცოცხლე დასრულდა. განსვენება კი არ დამდგარა.",
             ["intro.1"] = "ახლა ცის მყარზე დაეხეტები — ქვაზე, რომელიც ღრუბელთა უკიდეგანო ზღვის თავზე ჰკიდია.",

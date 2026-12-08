@@ -105,6 +105,8 @@ namespace Vanth.EditorTools
                 BuildAtmosphere();
                 BuildApproach();
                 BuildPlayerAndSystems(settings);
+                EditorUtility.DisplayProgressBar("VANTH", "Environment art...", 0.9f);
+                VanthEnvironmentArt.Apply(save: false); // lighting, grade, materials, far-field architecture (no colliders)
 
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene, ScenePath);

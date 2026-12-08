@@ -177,6 +177,12 @@ namespace Vanth.EditorTools
             flow.relay = run;
             flow.sound = sound;
             flow.amber = amber;
+
+            // The opening questionnaire: its content asset is created once and never overwritten here.
+            var questionnaire = systems.AddComponent<Questionnaire>();
+            questionnaire.questions = QuestionSetSeed.LoadOrCreate();
+            questionnaire.sound = sound;
+            flow.questionnaire = questionnaire;
         }
 
         static void ConfigureMusicImport(string path)

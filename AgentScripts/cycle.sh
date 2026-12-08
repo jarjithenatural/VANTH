@@ -17,5 +17,7 @@ unity command console get --level error $U 2>&1 | grep -o '"message":"[^"]*' | h
 unity command script eval --timeout 300 $U --code 'return Vanth.EditorTools.VanthMapBuilder.Build();' 2>&1 | grep -o "\[VANTH\] Built[^\"]*"
 ./AgentScripts/play.sh
 sleep 3
-unity command script eval $U --code 'var g = Vanth.Flow.GameFlow.Instance; g.BeginJourney(); g.SkipIntro(); return g.Current.ToString();' 2>&1 | grep result
+unity command script eval $U --code 'var g = Vanth.Flow.GameFlow.Instance; g.BeginJourney(); if (Vanth.Flow.Questionnaire.Instance != null) Vanth.Flow.Questionnaire.Instance.Skip(); return g.Current.ToString();' 2>&1 | grep result
+sleep 2
+unity command script eval $U --code 'var g = Vanth.Flow.GameFlow.Instance; g.SkipIntro(); return g.Current.ToString();' 2>&1 | grep result
 sleep 6

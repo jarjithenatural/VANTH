@@ -20,11 +20,21 @@ The visual identity is a grey, cold, silent world with exactly one warm colour: 
 
 The game opens on a slow, drifting view of the firmament with the citadel's lit gate on the skyline, and the menu music playing.
 
-- **Main menu:** Begin (or **Continue** and **Begin anew** once a passage is in progress), Settings, Language, Exit. Mouse, W/S or arrow keys and Enter all work.
+- **Main menu:** Begin (or **Continue** and **Begin anew** once a passage is in progress), Settings, Language, Exit. Mouse, W/S or arrow keys and Enter all work, and so does a gamepad (d-pad or left stick, A to select, B to go back).
 - **Settings:** mouse sensitivity (0.3 to 8, same scale as CS/Source sensitivity) and language. Both apply immediately and are saved.
 - **Language:** English or Georgian (ქართული). Every piece of text in the game is translated, and switching is live.
 - **Pause:** Esc during play opens Resume, Settings, Language and Leave to the title.
 - **Continue:** the game saves the last vessel you lit. Continue places you there.
+
+### The questions
+
+The first time a passage begins, the title sinks into darkness and nine short questions about the life that was are asked, one at a time, each with three answers. The menu music falls back to a distant murmur. When the last answer is given, one closing line ("That is what remains.") fades in and out, and the dark lifts into the introduction.
+
+- **Input:** W/S or arrows, Enter or Space to answer, Esc to go back one question (from the first question, back to the title). Gamepad: d-pad or left stick, A to answer, B to go back. The mouse can hover and click.
+- **What is kept:** the chosen answers and three hidden measures, **Curiosity**, **Regret** and **Fear**. Each answer carries a weight for each measure; the totals are saved raw and normalized to 0..1 (total ÷ the largest total the questions allow). They are never shown to the player. Read them from code through `VanthProfile` (`Curiosity`, `Regret`, `Fear`, `AnswerFor(id)`, `Completed`).
+- **Saved:** in PlayerPrefs under `VANTH.Profile.*`, so the questions are asked once. Later passages go straight to the introduction. To ask again: **VANTH ▸ Questionnaire ▸ Forget Saved Answers**, or tick `askEveryNewPassage` on the Questionnaire component.
+- **Editing the questions:** everything is in `Assets/Data/VANTH_Questions.asset` (**VANTH ▸ Questionnaire ▸ Select Content**). Add, remove or reorder questions and answers, change the English and Georgian text or the weights, all in the Inspector. Any number of questions and answers works. Keep each question's `id` when rewording it: saved answers refer to it. **Reset Content To Defaults** restores the original set; rebuilding the map never overwrites the asset.
+- **Code:** `Questionnaire` (screen, timing, input), `QuestionSet` (content asset), `VanthProfile` (scoring and saving), `VanthInput` (keyboard and gamepad menu input shared with `GameFlow`). `GameFlow.BeginJourney` runs the questionnaire before `IntroSequence` when `Questionnaire.ShouldAsk` is true.
 
 ### The introduction
 
@@ -130,8 +140,9 @@ A small line in the top-left corner, *Find your way to the Citadel.*, stays visi
 | Slide / crouch | Ctrl, C or Shift (hold while running) |
 | Back to the last vessel (after the ending: new run) | R |
 | Toggle speed HUD | F1 |
-| Pause menu | Esc |
-| Skip the introduction | hold Space or Enter |
+| Pause menu | Esc (gamepad: Start) |
+| Skip the introduction | hold Space or Enter (gamepad: hold A) |
+| Answer a question | Up/Down, then Enter (gamepad: d-pad or stick, then A; B goes back) |
 
 ## Movement
 
@@ -170,9 +181,39 @@ The fall-through was caused by the project's physics integration being set to **
   - A tunnel guard (a segment test of the capsule centre each tick) reverts any move that would cross a solid face.
   - Stress test result: 400 runs, drops and slides at up to 120 m/s with zero tunnelling.
 
+## Environment art
+
+The look is ethereal monolithic brutalism: cold blue-grey light, desaturated, with the amber seam as the only warm note. **VANTH > Apply Environment Art** (`Assets/Editor/VanthEnvironmentArt.cs` and `VanthEnvironmentArt.Structures.cs`) applies it to the open scene. **Build Suspended Map** also runs it. The pass adds no colliders and moves nothing that is played on.
+
+- **Light and grade:**
+  - a cool soft sun, trilight ambient, denser blue-grey fog and a cooler sky and cloud palette;
+  - the post-processing profile `VANTH_Suspended_Post` with white balance, desaturation, split toning, restrained bloom, a vignette and neutral tonemapping.
+- **Concrete:** generated detail maps in `Assets/Art/Textures/Concrete/` (`VANTH_Panels_Detail`, `VANTH_Panels_DetailNormal`).
+  - They add 2.4 × 1.2 m formwork panels, recessed joints, tie holes, pour tone, stains and edge wear on top of the existing concrete materials.
+  - The albedo detail is imported linear, because URP multiplies it ×2.
+- **Far field:** a scene root, `EnvironmentArt`, holds the architectural kit, placed outside the route corridor.
+  - The kit: endless pillars, rising and hanging monoliths, inverted ziggurats, cantilevers, bridges and gates to nowhere, and stele clusters.
+  - Placement is seeded and rejects any piece that would touch a playable collider or block the line of sight from a checkpoint to the citadel gate.
+  - The pieces are static, cast no shadows and share a handful of materials.
+- **No z-fighting:** wherever two opaque pieces share a face plane and overlap (floor seams, walls flush with facades, stacked steps), the smaller one gets its own copy of its render mesh with that face pulled in a few millimetres. Colliders and shared meshes are untouched. The copies are in `Assets/Art/Models/Generated/Deflicker/`. **VANTH > Environment > Report Z-Fighting** lists any that remain.
+- **Atmosphere:** soft volumetric light shafts (`Assets/Art/Atmosphere/LightShaft.shader`, additive and fog-aware) and drifting air motes that follow the active camera (`FollowActiveCamera`).
+
+### Blender kit
+
+The megastructure meshes are made in Blender and exported as FBX to `Assets/Art/Models/Megastructures/` (`VM_*.fbx`, 54–216 faces each). The sources live outside `Assets/`, in `ArtSource/Blender/`:
+
+- `vanth_megastructures.py`: builds every piece and exports it.
+- `VANTH_Megastructures.blend`: the saved scene.
+
+To regenerate the kit, run Blender headless, then run **Apply Environment Art** again:
+
+```
+blender -b --factory-startup --python ArtSource/Blender/vanth_megastructures.py
+```
+
 ## Rebuilding the map
 
-The whole map is generated from code, with no imported art:
+The whole map is generated from code. The only imported art is the Blender megastructure kit:
 
 - **VANTH > Build Suspended Map** (`Assets/Editor/VanthMapBuilder.cs`, `VanthMapBuilder.Relay.cs`, `VanthMapBuilder.Citadel.cs` and `VanthMapBuilder.Approach.cs`) regenerates:
   - the scene
@@ -184,9 +225,12 @@ The whole map is generated from code, with no imported art:
 
 ## Repository layout
 
-- `Assets/Editor/`: map, mesh, texture and physics-guard tools (editor-only).
+- `Assets/Editor/`: map, mesh, texture, environment-art and physics-guard tools (editor-only).
+- `Assets/Art/`: the concrete detail textures, the light-shaft shader and the megastructure models (`Models/Megastructures`, plus generated meshes in `Models/Generated`).
+- `ArtSource/Blender/`: Blender sources for the megastructure kit (outside `Assets/`, not imported).
 - `Assets/Parkour_Stage1_Movement/`: player movement, motor, surf surfaces, camera and input.
-- `Assets/Scripts/Flow/`: menu, introduction and pause (`GameFlow`), strings and settings (`Loc`), fonts (`VanthType`), audio (`VanthAudio`) and the held amber light (`AmberHeld`).
+- `Assets/Scripts/Flow/`: menu, introduction and pause (`GameFlow`), the opening questions (`Questionnaire`, `QuestionSet`, `VanthProfile`), keyboard and gamepad menu input (`VanthInput`), strings and settings (`Loc`), fonts (`VanthType`), audio (`VanthAudio`) and the held amber light (`AmberHeld`).
+- `Assets/Data/VANTH_Questions.asset`: the questionnaire content (editable in the Inspector).
 - `Assets/Scripts/Relay/`: the game loop (`RelayRun`), HUD, vessels and echoes.
 - `Assets/Audio/Music/`: music tracks.
 - `Assets/Scripts/Checkpoints/`: checkpoints, respawn and the citadel seal (`SealedVolume`).
@@ -199,9 +243,10 @@ The whole map is generated from code, with no imported art:
   - `cycle.sh`: recompile, rebuild the map and start a run.
   - `Stress.cs`: the collision stress test.
   - `EchoTest.cs`: checks that echoes have clearance and can be picked up.
-  - `FlowTest.cs`: menu, settings, language, glyph coverage, intro, sensitivity, pause, persistence and citadel tests. The game now starts in the menu, so run `FlowTest.QuickPlay` before the gameplay bots.
+  - `FlowTest.cs`: menu, settings, language, glyph coverage, intro, sensitivity, pause, persistence and citadel tests, plus the questionnaire (`Questions`, `QuestionsPersist` after a Play Mode restart, `QuestionGlyphs`, `PadMenu`; keyboard and gamepad presses are simulated through the Input System). The game now starts in the menu, so run `FlowTest.QuickPlay` before the gameplay bots.
   - `play.sh`: a reliable play-mode start.
+  - `ArtShots.cs` and `art_cycle.sh`: apply the art pass, then photograph every checkpoint from the player camera and report draw calls and triangles.
 
-Saved progress (echoes, best times, the last vessel lit) and settings (language, sensitivity) are stored in PlayerPrefs under `VANTH.*`.
+Saved progress (echoes, best times, the last vessel lit), settings (language, sensitivity) and the questionnaire answers are stored in PlayerPrefs under `VANTH.*`.
 
 `Library/`, `Temp/`, `Obj/`, `Build/`, `Logs/` and `UserSettings/` are git-ignored.

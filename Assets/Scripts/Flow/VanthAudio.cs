@@ -12,7 +12,7 @@ namespace Vanth.Flow
     /// </summary>
     public class VanthAudio : MonoBehaviour
     {
-        public enum Mood { Silent, Menu, Intro, Play, Pause }
+        public enum Mood { Silent, Menu, Intro, Play, Pause, Questions }
 
         [Header("Music slots")]
         [Tooltip("Main menu theme (loops).")]
@@ -79,6 +79,7 @@ namespace Vanth.Flow
                 case Mood.Intro: tMenu = menuMusicVolume * 0.55f; tWind = windVolume * 0.8f; tDrone = droneVolume * 0.6f; break;
                 case Mood.Play: tGame = gameplayMusicVolume; tWind = windVolume * (1f + danger * 0.6f); tDrone = droneVolume * (1f - danger * 0.55f); break;
                 case Mood.Pause: tMenu = menuMusicVolume * 0.6f; tWind = windVolume * 0.3f; tDrone = droneVolume * 0.3f; break;
+                case Mood.Questions: tMenu = menuMusicVolume * 0.3f; tWind = windVolume * 0.4f; tDrone = droneVolume * 0.45f; break; // the dark before the introduction: distant, close to silence
             }
             // Slow, filmic fades: the menu theme leaves over ~4 s, the world fades in over ~3 s.
             menuGain = Mathf.MoveTowards(menuGain, tMenu, dt * (tMenu > menuGain ? 0.35f : 0.18f));
