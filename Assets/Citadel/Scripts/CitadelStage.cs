@@ -33,6 +33,7 @@ namespace Vanth.Citadel
         public FragmentDoor door;
         [Tooltip("The Light Relay below the descent (optional).")]
         public LightRelay relay;
+        public LightWell well;
 
         [Header("Objectives")]
         [Tooltip("The objective line only appears inside the Citadel proper (past the balcony), never outside it.")]
@@ -279,6 +280,7 @@ namespace Vanth.Citadel
                 return allFound ? "cit.obj.gate" : "cit.obj.fragments";
             }
             if (relay != null && !relay.Solved && relay.InChamber(p)) return relay.LightOn ? "cit.obj.relay" : "cit.obj.light";
+            if (well != null && !well.Done && well.InHall(p)) return "cit.obj.ascend";
             return null;
         }
 

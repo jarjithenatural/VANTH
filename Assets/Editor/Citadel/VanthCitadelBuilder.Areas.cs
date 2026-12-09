@@ -600,6 +600,7 @@ namespace Vanth.EditorTools
             AddCheckpoint(prefab, 3, V(-66f, 35.2f, 343.7f), 90f, V(5.6f, 5f, 5f), "CP3_ShaftTop");
             AddCheckpoint(prefab, 4, V(0f, -16f, 486f), 0f, V(24f, 8f, 16f), "CP4_InnerThreshold");
             AddCheckpoint(prefab, 5, V(0f, -136f, 752f), 0f, V(20f, 8f, 16f), "CP5_RelayLanding");
+            AddCheckpoint(prefab, 6, V(0f, -136f, 866f), 0f, V(14f, 8f, 6f), "CP6_LanternWell");
         }
 
         static void AddCheckpoint(GameObject prefab, int index, Vector3 pos, float yaw, Vector3 volume, string name)
@@ -673,9 +674,9 @@ namespace Vanth.EditorTools
             stage.stone = stone; stage.lever = lever; stage.lift = lift; stage.panel = panel;
             stage.fragments = frags; stage.door = door; stage.sun = sun;
             stage.killZones = killZones.ToArray();
-            stage.relay = relayRef;
-            // The way out is behind the Light Relay's seal.
-            stage.exitZone = new Bounds(new Vector3(0f, -134f, 880f), new Vector3(12f, 6f, 8f));
+            stage.relay = relayRef; stage.well = wellRef;
+            // The way out is at the top of the Lantern Well, behind its door.
+            stage.exitZone = new Bounds(wellExit + new Vector3(0f, 2f, 0f), new Vector3(4f, 6f, 6f));
             foreach (var f in frags) if (f != null) f.stage = stage;
             door.stage = stage;
 

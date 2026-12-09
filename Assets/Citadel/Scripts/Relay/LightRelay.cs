@@ -38,15 +38,15 @@ namespace Vanth.Citadel
         public bool InChamber(Vector3 p) => chamber.Contains(p);
 
         readonly List<Vector3> pts = new List<Vector3>();
-        readonly List<Light> hitLights = new List<Light>();
         RelayReceiver.State[] states;
         float allLitSince = -1f;
-        int mask;
+        readonly RelayOptics.Scene optics = new RelayOptics.Scene();
+        RelayOptics.Painter painter;
 
         void Awake()
         {
             states = new RelayReceiver.State[receivers.Length];
-            mask = ~(1 << 2); // receivers' stone rings are handled exactly (Meet), their colliders sit on Ignore Raycast
+            painter = new RelayOptics.Painter(transform, beam, hitLightColor);
         }
 
         void Start()
@@ -147,103 +147,29 @@ namespace Vanth.Citadel
             if (seal) yield return seal.Open();
         }
 
-        /// <summary>Follow the light from the lens: reflect, pass through lenses, stop on stone.</summary>
+        /// <summary>Follow the light from the lens: reflect, pass through lenses, stop on stone (RelayOptics).</summary>
         public void Trace()
         {
+            optics.receivers = receivers; optics.maxLength = maxLength; optics.maxBounces = maxBounces;
+            optics.Begin();
             pts.Clear();
-            for (int i = 0; i < states.Length; i++) states[i] = RelayReceiver.State.Dark;
-            int lights = 0;
             float level = source != null ? source.Level : 0f;
             if (source == null || source.emitter == null || !source.On || level <= 0.001f)
             {
-                if (beam) beam.enabled = false;
-                SetHitLights(0, 0f);
+                CopyStates();
+                painter?.Hide();
                 return;
             }
-
-            Vector3 p = source.emitter.position, d = source.emitter.forward;
-            d.y = 0f; d.Normalize();
-            pts.Add(p);
-            for (int bounce = 0; bounce <= maxBounces; bounce++)
-            {
-                bool hasHit = Cast(p, d, out var hit);
-                Vector3 end = hasHit ? hit.point : p + d * maxLength;
-
-                // Lenses along this stretch, nearest first: threaded ones light (or not), a ring met off-axis stops it.
-                bool stopped = false;
-                float stopAlong = float.MaxValue; Vector3 stopAt = end;
-                for (int i = 0; i < receivers.Length; i++)
-                {
-                    var r = receivers[i];
-                    if (r == null || !r.Meet(p, end, out bool through, out Vector3 at, out var st, out float along)) continue;
-                    if (!through && along < stopAlong) { stopAlong = along; stopAt = at; stopped = true; }
-                }
-                if (stopped) end = stopAt;
-                for (int i = 0; i < receivers.Length; i++)
-                {
-                    var r = receivers[i];
-                    if (r == null || !r.Meet(p, end + d * 0.01f, out bool through, out _, out var st, out float along)) continue;
-                    if (through && (!stopped || along < stopAlong) && st > states[i]) states[i] = st;
-                }
-                pts.Add(end);
-                if (stopped || !hasHit) { if (lights < 6) PlaceHitLight(lights++, end - d * 0.15f, level * 0.6f); break; }
-
-                var mirror = hit.collider.GetComponentInParent<RelayMirror>();
-                if (mirror != null && hit.collider == mirror.plate)
-                {
-                    Vector3 n = mirror.Normal; n.y = 0f; n.Normalize();
-                    if (Vector3.Dot(d, n) < -0.02f)
-                    {
-                        if (lights < 6) PlaceHitLight(lights++, hit.point + n * 0.3f, level);
-                        d = Vector3.Reflect(d, n); d.y = 0f; d.Normalize();
-                        p = hit.point + d * 0.02f;
-                        continue;
-                    }
-                }
-                if (lights < 6) PlaceHitLight(lights++, end - d * 0.15f, level * 0.6f);
-                break;
-            }
-            SetHitLights(lights, level);
-
-            if (beam)
-            {
-                beam.enabled = true;
-                beam.positionCount = pts.Count;
-                for (int i = 0; i < pts.Count; i++) beam.SetPosition(i, pts[i]);
-                var c = new Color(1f, 1f, 1f, level);
-                beam.startColor = c; beam.endColor = c;
-            }
+            Vector3 d = source.emitter.forward; d.y = 0f; // the lantern shines level
+            RelayOptics.Shine(optics, source.emitter.position, d, 1f);
+            CopyStates();
+            if (optics.rays.Count > 0) pts.AddRange(optics.rays[0].points);
+            painter?.Draw(optics, level);
         }
 
-        bool Cast(Vector3 p, Vector3 d, out RaycastHit hit)
+        void CopyStates()
         {
-            for (int k = 0; k < 4; k++)
-            {
-                if (!Physics.Raycast(p, d, out hit, maxLength, mask, QueryTriggerInteraction.Ignore)) return false;
-                if (hit.collider.GetComponentInParent<PlayerMotor>() == null) return true;
-                p = hit.point + d * 0.05f; // the light passes over the soul
-            }
-            hit = default; return false;
-        }
-
-        void PlaceHitLight(int i, Vector3 at, float k)
-        {
-            while (hitLights.Count <= i)
-            {
-                var go = new GameObject($"BeamGlow_{hitLights.Count}");
-                go.transform.SetParent(transform, false);
-                var l = go.AddComponent<Light>();
-                l.type = LightType.Point; l.range = 5.5f; l.color = hitLightColor; l.shadows = LightShadows.None;
-                hitLights.Add(l);
-            }
-            hitLights[i].transform.position = at;
-            hitLights[i].intensity = 2.2f * k;
-            hitLights[i].enabled = k > 0.01f;
-        }
-
-        void SetHitLights(int used, float level)
-        {
-            for (int i = used; i < hitLights.Count; i++) hitLights[i].enabled = false;
+            for (int i = 0; i < states.Length; i++) states[i] = i < optics.states.Length ? optics.states[i] : RelayReceiver.State.Dark;
         }
     }
 }

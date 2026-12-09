@@ -132,12 +132,8 @@ namespace Vanth.EditorTools
             for (int i = 0; i < 4; i++)
                 B(g, $"Relay_Beam_{i}", V(59.6f, 1.6f, 2.2f), V(0f, -96f, 790f + 20f * i), mCit, false, 0.15f);
 
-            // ---- The way out, behind the seal: a short passage to the void.
-            BX(g, "Exit_Floor", V(-6f, -142f, 858f), V(6f, RFloor, 894f), mFloor);
-            BX(g, "Exit_Wall_W", V(-10f, -150f, 862f), V(-6f, -110f, 894f), mDark);
-            BX(g, "Exit_Wall_E", V(6f, -150f, 862f), V(10f, -110f, 894f), mDark);
-            BX(g, "Exit_Ceiling", V(-6f, -114f, 862f), V(6f, -110f, 894f), mDark);
-            BX(g, "Portal_Void", V(-12f, -140f, 892f), V(12f, -108f, 896f), mVoid, true, 0f);
+            // ---- Behind the seal: a short passage (6 m, through the wall) into the Lantern Well (BuildWell).
+            BX(g, "Exit_Floor", V(-6f, -142f, 858f), V(6f, RFloor, 864f), mFloor);
 
             // ---- The seal: frame in the wall, slab with rings and core (the slab sinks into the slot).
             var frame = RPiece(g, "Seal_Frame", "VL_SealFrame", mCit, V(0f, RFloor, 856f), 180f, false);
@@ -309,9 +305,10 @@ namespace Vanth.EditorTools
                 }
             }
             var turn = RPiece(root.transform, "Turntable", "VL_MirrorTurntable", mWall, Vector3.zero, yaws[start], true);
-            var plate = RPiece(turn.transform, "Plate", "VL_MirrorPlate", mMirror, Vector3.zero, 0f, true);
-            var bc = plate.AddComponent<BoxCollider>(); bc.size = V(1.9f, 2.6f, 0.08f); bc.center = V(0f, 3f, 0f);
-            m.turntable = turn.transform; m.plate = bc; m.yaws = yaws; m.startIndex = start; m.fixedInPlace = fixedInPlace;
+            // The plate's collider sits on a mount at the plate's centre (a tilted or twisted plate turns about its
+            // own middle); the mesh hangs under a shake pivot there (an unstable plate trembles, its collider not).
+            var bc = PlateMount(turn.transform, V(0f, 3f, 0f), "VL_MirrorPlate", RKit("VL_MirrorPlate"), V(0f, -3f, 0f), out var shake);
+            m.turntable = turn.transform; m.plate = bc; m.plateVisual = shake; m.yaws = yaws; m.startIndex = start; m.fixedInPlace = fixedInPlace;
             m.focus = Marker(root.transform, "Focus", V(pos.x, RFloor + 1.4f, pos.y));
             // A little cold light over each panel, so the pieces read in the dark (all alike: it shows nothing).
             PointLight(root.transform, "Fill", V(0f, 6.5f, -1.5f), new Color(0.74f, 0.8f, 0.92f), 1.4f, 9f);
@@ -319,6 +316,18 @@ namespace Vanth.EditorTools
             return m;
         }
 
+
+        /// <summary>A polished plate: its collider on a mount (the pivot it tilts about) and its mesh under a shake pivot.</summary>
+        static BoxCollider PlateMount(Transform parent, Vector3 localCentre, string name, Mesh mesh, Vector3 meshOffset, out Transform shake)
+        {
+            var mount = new GameObject("Plate"); mount.transform.SetParent(parent, false); mount.transform.localPosition = localCentre;
+            var bc = mount.AddComponent<BoxCollider>(); bc.size = V(1.9f, 2.6f, 0.08f); bc.center = Vector3.zero;
+            shake = new GameObject("PlateShake").transform; shake.SetParent(mount.transform, false);
+            var go = new GameObject(name); go.transform.SetParent(shake, false); go.transform.localPosition = meshOffset;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mMirror;
+            return bc;
+        }
         static RelayObstruction Monolith(Transform g, string name, Vector2 pos, float yaw, Vector3 travel)
         {
             var go = RPiece(g, name, "VL_Monolith", mWall, V(pos.x, RFloor, pos.y), yaw, true);

@@ -1,0 +1,182 @@
+{
+ "VW_CrackedPlate": {
+  "faces": 34,
+  "tris": 64,
+  "verts": 44,
+  "dims_blender_xyz": [
+   1.879,
+   0.271,
+   2.591
+  ]
+ },
+ "VW_PartialPlate": {
+  "faces": 26,
+  "tris": 36,
+  "verts": 20,
+  "dims_blender_xyz": [
+   1.07,
+   0.08,
+   2.6
+  ]
+ },
+ "VW_HangYoke": {
+  "faces": 82,
+  "tris": 132,
+  "verts": 80,
+  "dims_blender_xyz": [
+   2.9,
+   0.4,
+   2.72
+  ]
+ },
+ "VW_HangYokeWorn": {
+  "faces": 100,
+  "tris": 168,
+  "verts": 104,
+  "dims_blender_xyz": [
+   2.91,
+   0.4,
+   2.72
+  ]
+ },
+ "VW_BracketShort": {
+  "faces": 88,
+  "tris": 136,
+  "verts": 80,
+  "dims_blender_xyz": [
+   1.1,
+   3.2,
+   6.24
+  ]
+ },
+ "VW_BracketLong": {
+  "faces": 94,
+  "tris": 148,
+  "verts": 88,
+  "dims_blender_xyz": [
+   1.1,
+   5.7,
+   6.24
+  ]
+ },
+ "VW_BracketWheel": {
+  "faces": 128,
+  "tris": 244,
+  "verts": 128,
+  "dims_blender_xyz": [
+   0.92,
+   0.183,
+   0.92
+  ]
+ },
+ "VW_TiltCradle": {
+  "faces": 60,
+  "tris": 120,
+  "verts": 80,
+  "dims_blender_xyz": [
+   2.94,
+   2.2,
+   3.5
+  ]
+ },
+ "VW_HangSlab": {
+  "faces": 146,
+  "tris": 292,
+  "verts": 168,
+  "dims_blender_xyz": [
+   8.4,
+   3.1,
+   0.832
+  ]
+ },
+ "VW_LumenStep": {
+  "faces": 22,
+  "tris": 44,
+  "verts": 24,
+  "dims_blender_xyz": [
+   1.812,
+   1.853,
+   0.5
+  ]
+ },
+ "VW_VeinRing": {
+  "faces": 96,
+  "tris": 192,
+  "verts": 96,
+  "dims_blender_xyz": [
+   1.9,
+   1.9,
+   0.28
+  ]
+ },
+ "VW_DrawLeaf": {
+  "faces": 60,
+  "tris": 120,
+  "verts": 80,
+  "dims_blender_xyz": [
+   6.4,
+   15.35,
+   1.06
+  ]
+ },
+ "VW_LiftDeck": {
+  "faces": 116,
+  "tris": 232,
+  "verts": 116,
+  "dims_blender_xyz": [
+   5.6,
+   5.6,
+   1.371
+  ]
+ },
+ "VW_Carriage": {
+  "faces": 60,
+  "tris": 120,
+  "verts": 80,
+  "dims_blender_xyz": [
+   3.3,
+   2.0,
+   4.98
+  ]
+ },
+ "VW_DoorSlab": {
+  "faces": 42,
+  "tris": 84,
+  "verts": 56,
+  "dims_blender_xyz": [
+   4.6,
+   0.9,
+   5.6
+  ]
+ },
+ "VW_RingCollar": {
+  "faces": 96,
+  "tris": 192,
+  "verts": 96,
+  "dims_blender_xyz": [
+   3.0,
+   1.0,
+   3.0
+  ]
+ },
+ "VW_Veil": {
+  "faces": 348,
+  "tris": 636,
+  "verts": 320,
+  "dims_blender_xyz": [
+   3.3,
+   0.42,
+   3.3
+  ]
+ },
+ "VW_Rod": {
+  "faces": 20,
+  "tris": 28,
+  "verts": 16,
+  "dims_blender_xyz": [
+   0.102,
+   0.102,
+   1.0
+  ]
+ }
+}

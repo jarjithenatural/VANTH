@@ -5,6 +5,7 @@ namespace Parkour.Player
     /// <summary>
     /// Ground that moves, and carries whoever stands on it (PlayerMovement reads Carry()).
     ///  - Path: shuttles between its rest pose and rest + travel, pausing at both ends (lifts, ferries).
+    ///  - Driven: another script sets the pose each frame (Drive); it still carries the rider.
     ///  - Unstable: barely holding. It dips when you land, sinks and tilts toward your weight while you
     ///    stand on it, may drift a little, and settles back when you leave.
     /// Runs before PlayerMovement each frame (order -60). Physics transforms are synced once per frame
@@ -13,7 +14,7 @@ namespace Parkour.Player
     [DefaultExecutionOrder(-60)]
     public class MovingPlatform : MonoBehaviour
     {
-        public enum Mode { Path, Unstable }
+        public enum Mode { Path, Unstable, Driven }
         public Mode mode = Mode.Unstable;
 
         [Header("Path")]
@@ -47,6 +48,10 @@ namespace Parkour.Player
         public int MovedFrame { get; private set; } = -1;
         public bool Loaded { get; private set; }
         public Vector3 RestPosition => restPos;
+        Vector3 drivePos; Quaternion driveRot = Quaternion.identity; bool driven;
+
+        /// <summary>Driven mode: where the platform should be this frame (applied in its own Update, which runs first).</summary>
+        public void Drive(Vector3 position, Quaternion rotation) { drivePos = position; driveRot = rotation; driven = true; }
 
         static bool dirty;
         /// <summary>Pushes moved platform transforms to the physics scene (once per frame, before any query).</summary>
@@ -86,6 +91,7 @@ namespace Parkour.Player
                 }
             }
             PrevMatrix = CurrMatrix = transform.localToWorldMatrix;
+            if (!driven) { drivePos = restPos; driveRot = restRot; }
         }
 
         void Update()
@@ -97,6 +103,7 @@ namespace Parkour.Player
 
             Vector3 pos; Quaternion rot;
             if (mode == Mode.Path) PathPose(out pos, out rot);
+            else if (mode == Mode.Driven) { pos = drivePos; rot = driveRot; Loaded = rider != null && rider.GroundPlatform == this; }
             else UnstablePose(dt, out pos, out rot);
 
             transform.SetPositionAndRotation(pos, rot);

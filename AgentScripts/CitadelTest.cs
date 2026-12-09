@@ -267,11 +267,15 @@ public static class CitadelTest
         Bind(); ir.enabled = false;
         try
         {
-            // The way out is behind the Light Relay's seal (RelayTest plays the chamber; here the seal is opened).
+            // The way out is behind the Light Relay's seal and up through the Lantern Well (RelayTest and WellTest play
+            // them; here the seal and the well's door are opened).
             var seal = Object.FindAnyObjectByType<RelaySeal>();
             if (seal != null) seal.SetOpenInstant();
-            await Go(new Vector3(0f, -136f, 862f), new Vector3(0f, -130f, 880f));
-            await Walk(new Vector3(0f, -136f, 880f), 6f);
+            var well = Object.FindAnyObjectByType<LightWell>();
+            var door = (MechanismStructure)well.structures[5]; door.SetLatchedInstant();
+            float doorZ = door.parts[0].position.z - 5f;
+            await Go(new Vector3(-20f, -102f, doorZ), new Vector3(-40f, -100f, doorZ));
+            await Walk(new Vector3(-42f, -102f, doorZ), 8f);
             await Secs(1f);
             return $"{Ok(stage.Ended)} exit: ended={stage.Ended} done flag={CitadelSave.Has(CitadelSave.Flag.StageDone)}";
         }

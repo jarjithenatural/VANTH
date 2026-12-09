@@ -173,11 +173,15 @@ public static class RelayTest
             float t0 = Time.time;
             while (!relay.seal.IsOpen && Time.time - t0 < 30f) await Frame();
             sb.AppendLine($"seal open after {Time.time - t0:0.0}s: {relay.seal.IsOpen}, slab top y {relay.seal.slab.position.y + 22f:0.00}  {Ok(relay.seal.IsOpen)}");
+            // Through the seal lies the Lantern Well: the conduit takes the light and the way goes on upward (WellTest).
             await Go(new Vector3(0f, -136f, 850f), new Vector3(0f, -134f, 880f));
             float t1 = Time.time;
-            while (!stage.Ended && Time.time - t1 < 8f) { SetInput(new Vector2(0f, 0.6f)); await Frame(); }
+            while (pm.SimulatedPosition.z < 866f && Time.time - t1 < 8f) { SetInput(new Vector2(0f, 0.6f)); await Frame(); }
             SetInput(Vector2.zero);
-            sb.AppendLine($"walked through the seal: z {pm.SimulatedPosition.z:0.0}, stage ended={stage.Ended}  {Ok(stage.Ended)}");
+            var well = Object.FindAnyObjectByType<LightWell>();
+            t1 = Time.time; while (well != null && !well.conduit.On && Time.time - t1 < 6f) await Frame();
+            await Secs(0.5f);
+            sb.AppendLine($"walked through the seal into the well: z {pm.SimulatedPosition.z:0.0}, conduit lit={well != null && well.conduit.On}, objective {stage.ObjectiveShown.key}, stage ended={stage.Ended}  {Ok(well != null && well.conduit.On && stage.ObjectiveShown.key == "cit.obj.ascend" && !stage.Ended)}");
             return sb.ToString();
         }
         finally { SetInput(Vector2.zero); ir.enabled = true; }

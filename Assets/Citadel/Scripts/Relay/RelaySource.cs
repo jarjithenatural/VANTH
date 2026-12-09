@@ -34,8 +34,12 @@ namespace Vanth.Citadel
         void Awake() { mpb = new MaterialPropertyBlock(); Paint(0f); }
 
         public override string Verb => "act.open";
-        public override bool CanInteract(Vector3 eye) => !On && !opening;
-        public override void Interact() { if (!On && !opening) StartCoroutine(Open()); }
+        [Tooltip("Off for a light that is never opened by hand (the Lantern Well's conduit wakes when the seal opens).")]
+        public bool interactive = true;
+        public override bool CanInteract(Vector3 eye) => interactive && !On && !opening;
+        /// <summary>Wake the light without a hand on it (same shutter, same slow fill).</summary>
+        public void Kindle() { if (!On && !opening) StartCoroutine(Open()); }
+        public override void Interact() { if (interactive && !On && !opening) StartCoroutine(Open()); }
 
         public void SetOnInstant()
         {

@@ -61,7 +61,7 @@ namespace Vanth.EditorTools
 
             EnsureFolder("Assets/Scenes/Citadel"); EnsureFolder(Root); EnsureFolder(MeshDir); EnsureFolder(MatDir);
             meshCache.Clear(); checkpoints.Clear(); killZones.Clear(); burnZones.Clear();
-            stoneRef = null; frag1Ref = null; relayRef = null;
+            stoneRef = null; frag1Ref = null; relayRef = null; wellRef = null;
             ImportKit();
             Materials();
 
@@ -78,6 +78,7 @@ namespace Vanth.EditorTools
             var door = BuildDoor();
             BuildDescent();
             relayRef = BuildRelay();
+            wellRef = BuildWell(relayRef);
             BuildFormations();
             BuildCheckpoints();
             BuildSystems(stoneRef, lever, lift, panel, new[] { frag1Ref, frag2, frag3 }, door);
