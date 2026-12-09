@@ -317,7 +317,7 @@ namespace Vanth.Flow
         {
             if (Current != State.Menu) return;
             // Inside the Citadel already: continue there (its own scene keeps its own checkpoint and puzzles).
-            if (Vanth.Citadel.CitadelSave.HasProgress) { TravelTo(Vanth.Citadel.CitadelSave.SceneName); return; }
+            if (Vanth.Citadel.CitadelSave.HasProgress) { TravelTo(Vanth.Threshold.ThresholdSave.ContinueScene); return; }
             StartCoroutine(ContinueSequence(RelayRun.SavedLeg));
         }
 

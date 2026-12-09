@@ -480,7 +480,7 @@ namespace Vanth.Citadel
                 if (endLines >= 1) Label(new Rect(0, h * 0.38f, w, 60f * s), Loc.T("cit.end.title"), sTitle, new Color(pale.r, pale.g, pale.b, 0.9f));
                 if (endLines >= 1) Rect(new Rect(w * 0.5f - 60f * s, h * 0.38f + 66f * s, 120f * s, Mathf.Max(1f, 1.2f * s)), new Color(amberColor.r, amberColor.g, amberColor.b, 0.8f));
                 if (endLines >= 2) Label(new Rect(w * 0.2f, h * 0.52f, w * 0.6f, 50f * s), Loc.T("cit.end.0"), sEnd, new Color(pale.r, pale.g, pale.b, 0.85f));
-                if (endLines >= 3) Label(new Rect(w * 0.2f, h * 0.58f, w * 0.6f, 50f * s), Loc.T("cit.end.1"), sEnd, new Color(amberColor.r, amberColor.g, amberColor.b, 0.7f));
+                if (endLines >= 3) Label(new Rect(w * 0.2f, h * 0.58f, w * 0.6f, 50f * s), Loc.T(Application.CanStreamedLevelBeLoaded(nextScene) ? "cit.end.1.open" : "cit.end.1"), sEnd, new Color(amberColor.r, amberColor.g, amberColor.b, 0.7f));
             }
         }
 

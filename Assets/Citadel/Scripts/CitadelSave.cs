@@ -62,6 +62,7 @@ namespace Vanth.Citadel
             PlayerPrefs.DeleteKey(P + "Flags");
             PlayerPrefs.DeleteKey(P + "Well");
             PlayerPrefs.DeleteKey(P + "Relay");
+            Vanth.Threshold.ThresholdSave.Clear(); // the maze below goes with it
             PlayerPrefs.Save();
         }
 

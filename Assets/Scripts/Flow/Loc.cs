@@ -202,6 +202,18 @@ namespace Vanth.Flow
             ["cit.end.title"] = "THE THRESHOLD",
             ["cit.end.0"] = "You climbed to reach it. The way goes down.",
             ["cit.end.1"] = "The next part of the Citadel is not yet open.",
+            ["cit.end.1.open"] = "Below it, the stone goes on without end.",
+
+            // The Threshold (Citadel, Stage II): the maze. Short, cold, never explained.
+            ["thr.title"] = "THE THRESHOLD",
+            ["thr.warn.0"] = "Seven fragments lie somewhere in this stone.",
+            ["thr.warn.1"] = "Something walks here. It has no eyes. It listens.",
+            ["thr.warn.2"] = "When it comes near, hide. Be still. Make no sound.",
+            ["thr.obj.fragments"] = "FIND THE SEVEN FRAGMENTS",
+            ["thr.obj.escape"] = "FIND THE WAY OUT",
+            ["thr.escape.open"] = "Far off, something heavy gives way.",
+            ["act.hide"] = "hide",
+            ["act.leave"] = "leave",
 
             ["results.title"] = "THIS PASSAGE IS COMPLETE",
             ["results.run"] = "PASSAGE",
@@ -329,6 +341,17 @@ namespace Vanth.Flow
             ["cit.end.title"] = "ზღურბლი",
             ["cit.end.0"] = "აქამდე ადიოდი. გზა ქვემოთ მიდის.",
             ["cit.end.1"] = "ციტადელის შემდეგი ნაწილი ჯერ არ გახსნილა.",
+            ["cit.end.1.open"] = "მის ქვემოთ ქვა დაუსრულებლად გრძელდება.",
+
+            ["thr.title"] = "ზღურბლი",
+            ["thr.warn.0"] = "შვიდი ნატეხი სადღაც ამ ქვაშია.",
+            ["thr.warn.1"] = "აქ რაღაც დადის. თვალები არ აქვს. უსმენს.",
+            ["thr.warn.2"] = "როცა მოგიახლოვდება, დაიმალე. გაშეშდი. ხმა არ გაიღო.",
+            ["thr.obj.fragments"] = "იპოვე შვიდი ნატეხი",
+            ["thr.obj.escape"] = "იპოვე გასასვლელი",
+            ["thr.escape.open"] = "შორს რაღაც მძიმე დაიძრა.",
+            ["act.hide"] = "დაიმალე",
+            ["act.leave"] = "გამოდი",
 
             ["results.title"] = "ეს გზა გავლილია",
             ["results.run"] = "გზა",
