@@ -40,6 +40,7 @@ namespace Vanth.EditorTools
             log.AppendLine(ApplyMaterials());
             log.AppendLine(ApplyStructures());
             log.AppendLine(Deflicker(true));   // z-fighting: visual meshes only
+            log.AppendLine(ApplyOutdoorUpgrade(false));   // outdoor world only (4K materials, clouds, atmosphere)
             var scene = EditorSceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);
             if (save) EditorSceneManager.SaveScene(scene);
