@@ -6,7 +6,7 @@ namespace Vanth.Threshold
     /// <summary>
     /// The Threshold's sounds, synthesized at startup like the Citadel's (no samples, no licences): footsteps on
     /// polished stone and on iron, landings, the stalker's long bare steps, stone falling, the last door slamming,
-    /// a fluorescent tube's hum.
+    /// a fluorescent tube's hum, and the stalker's breathing, growls, throat clicks and scream.
     /// </summary>
     public static class ThresholdSfx
     {
@@ -84,6 +84,84 @@ namespace Vanth.Threshold
             float rasp = (Mathf.Repeat(t * f, 1f) - 0.5f) * (0.6f + 0.4f * Mathf.PerlinNoise(t * 31f, 2f));
             return Low(rasp, 0.12f) * env * 2f;
         });
+
+
+        // ------------------------------------------------------------------ the stalker's voice
+        // Built like a throat: a buzzing source (a ragged pulse train whose pitch wanders and stutters, the "fry" of
+        // a voice that is not used for words), shaped by two resonances (formants) and mixed with breath noise.
+        static float f1a, f1b, f2a, f2b;
+        static float Formant(ref float a, ref float b, float x, float freq, float q)
+        {
+            // a two-pole resonator (state-variable filter, band-pass output)
+            float f = 2f * Mathf.Sin(Mathf.PI * Mathf.Min(freq, 6000f) / Rate);
+            a += f * b; float hi = x - a - q * b; b += f * hi;
+            return b;
+        }
+        static float Throat(float t, float pitch, float fry, float open, float v)
+        {
+            // the pulse train: phase advanced by the wandering pitch, each pulse a sharp click that rings out
+            float ph = Mathf.Repeat(t * pitch + Mathf.PerlinNoise(t * 9f, v) * fry, 1f);
+            float pulse = Mathf.Exp(-ph * (14f - 8f * open)) - 0.12f;
+            float src = pulse * (0.75f + 0.5f * Mathf.PerlinNoise(t * 40f, 3f + v)) + N() * 0.18f * (1.2f - open);
+            float a = Formant(ref f1a, ref f1b, src, 420f + 260f * open + 60f * v, 0.35f);
+            float b = Formant(ref f2a, ref f2b, src, 1150f + 500f * open - 90f * v, 0.5f);
+            return a * 1.2f + b * 0.55f;
+        }
+
+        /// <summary>A low growl from deep in a long throat: it swells, rattles and dies away (variant 0..3).</summary>
+        public static AudioClip Growl(int v) => Make("ThrGrowl" + v, 1.6f + 0.35f * v, (t, T) =>
+        {
+            if (t == 0f) f1a = f1b = f2a = f2b = 0f;
+            float env = Mathf.Pow(Mathf.Sin(Mathf.Clamp01(t / T) * Mathf.PI), 0.6f) * (0.7f + 0.3f * Mathf.PerlinNoise(t * 3f, v));
+            float pitch = 46f + 10f * v + 14f * Mathf.Sin(t * (1.7f + 0.4f * v)) + 9f * Mathf.PerlinNoise(t * 6f, 7f + v);
+            float rattle = 0.65f + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * (21f + 4f * v));  // the rolling flutter of a growl
+            float voice = Throat(t, pitch, 2.4f, 0.25f + 0.2f * Mathf.PerlinNoise(t * 2f, 11f + v), v);
+            float breath = Low(N(), 0.08f) * 0.6f;
+            return (voice * rattle + breath) * env;
+        }, false, 0.95f);
+
+        /// <summary>The sound it makes when it sees you: a click in the throat, then a long rising rasping wail
+        /// that breaks into a shriek and drags back down.</summary>
+        public static AudioClip Roar() => Make("ThrRoar", 2.6f, (t, T) =>
+        {
+            if (t == 0f) f1a = f1b = f2a = f2b = 0f;
+            float click = Mathf.Exp(-t * 180f) * High(N(), 0.5f) * 1.4f;
+            float vt = t - 0.12f;
+            if (vt < 0f) return click;
+            float up = Mathf.Clamp01(vt / 0.55f), down = Mathf.Clamp01((vt - 1.3f) / 1.1f);
+            float pitch = Mathf.Lerp(70f, 330f, up * up) * Mathf.Lerp(1f, 0.45f, down) * (1f + 0.04f * Mathf.Sin(vt * 2f * Mathf.PI * 7f));
+            float env = Mathf.Clamp01(vt * 6f) * (1f - down * down) * (0.85f + 0.15f * Mathf.PerlinNoise(vt * 12f, 4f));
+            float voice = Throat(vt, pitch, 4f * (1f - up * 0.6f), 0.35f + 0.55f * up * (1f - down), 1f);
+            float shriek = Sin(vt, pitch * 3.02f) * 0.25f * up * (1f - down) * Mathf.PerlinNoise(vt * 30f, 9f);
+            float rasp = High(N(), 0.3f) * 0.45f * (0.4f + up);
+            return click + (voice + shriek + rasp) * env;
+        }, false, 0.98f);
+
+        /// <summary>Dry clicks in the throat, quick and uneven (it does this while it listens).</summary>
+        public static AudioClip Clicks(int v) => Make("ThrClicks" + v, 1.1f, (t, T) =>
+        {
+            float s = 0f;
+            for (int k = 0; k < 7; k++)
+            {
+                float at = 0.04f + k * (0.09f + 0.035f * Mathf.PerlinNoise(k * 0.7f, v)) + (k > 3 ? 0.18f : 0f);
+                float d = t - at;
+                if (d >= 0f && d < 0.05f) s += Mathf.Exp(-d * 320f) * (N() * 0.8f + Sin(d, 1700f + 300f * ((k + v) % 3)) * 0.7f) * (k % 3 == 0 ? 1f : 0.6f);
+            }
+            return Low(s, 0.6f);
+        }, false, 0.85f);
+
+        /// <summary>Its breathing: a slow wet rasp in, a longer one out, a catch in the throat now and then (looping).</summary>
+        public static AudioClip Breath() => Make("ThrBreath", 9.6f, (t, T) =>
+        {
+            float cyc = Mathf.Repeat(t / 3.2f, 1f);
+            float inhale = cyc < 0.38f ? Mathf.Sin(cyc / 0.38f * Mathf.PI) : 0f;
+            float exhale = cyc > 0.45f ? Mathf.Sin((cyc - 0.45f) / 0.55f * Mathf.PI) : 0f;
+            float wet = 0.6f + 0.6f * Mathf.Max(0f, Mathf.PerlinNoise(t * 26f, 2f) - 0.45f) * 2f;
+            float noiseIn = High(Low(N(), 0.22f), 0.04f) * inhale * 0.8f;
+            float noiseOut = Low2(N(), 0.07f) * exhale * 1.6f * wet;
+            float fry = exhale * Mathf.Exp(-Mathf.Repeat(t * 34f, 1f) * 9f) * 0.12f * Mathf.PerlinNoise(t * 0.8f, 6f);
+            return noiseIn + noiseOut + fry;
+        }, true, 0.8f);
 
         /// <summary>A tall slab of stone falling flat: a crack, the crash and debris.</summary>
         public static AudioClip Crash() => Make("ThrCrash", 4f, (t, T) =>

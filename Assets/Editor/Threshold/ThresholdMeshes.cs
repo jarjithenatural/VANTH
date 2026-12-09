@@ -23,6 +23,16 @@ namespace Vanth.EditorTools
             return m;
         }
 
+        /// <summary>A stored copy of an imported skinned mesh, bound to joints made by the builder.</summary>
+        public static Mesh Rebound(Mesh src, string name, Matrix4x4[] bindposes)
+        {
+            var m = Object.Instantiate(src);
+            m.name = name;
+            m.bindposes = bindposes;
+            m.RecalculateBounds();
+            return Store(m);
+        }
+
         /// <summary>
         /// A tapered pier: bottom bx x bz, top tx x tz, height h, origin at the bottom centre. Flat faces, UVs in
         /// metres (so the concrete keeps its scale), small chamfer-free edges (the size reads at distance).

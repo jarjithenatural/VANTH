@@ -127,12 +127,24 @@ namespace Vanth.Threshold
                 int next = -1, best = d[c];
                 foreach (int n in Neighbours(c)) if (d[n] < best) { best = d[n]; next = n; }
                 if (next < 0) break;
-                if (c != a || (from - Centre(a)).sqrMagnitude > 1f) pts.Add(Centre(c));
+                if (c != a || ((from - Centre(a)).sqrMagnitude > 1f && !InLine(from, Centre(a), Gate(c, next)))) pts.Add(Centre(c));
                 pts.Add(Gate(c, next));
                 c = next;
             }
             pts.Add(ClampInto(b, to));
             return pts;
+        }
+
+        /// <summary>Already on the line from a cell's centre out to one of its gates (so walking back to the
+        /// centre first would be a step backwards).</summary>
+        static bool InLine(Vector3 p, Vector3 centre, Vector3 gate)
+        {
+            Vector3 d = gate - centre; d.y = 0f; float len = d.magnitude;
+            if (len < 1e-3f) return true;
+            d /= len;
+            Vector3 v = p - centre; v.y = 0f;
+            float along = Vector3.Dot(v, d);
+            return along > -0.5f && (v - d * along).magnitude < 1f;
         }
 
         /// <summary>Keep a point inside its cell's open floor (away from the walls) so a walker can stand there.</summary>

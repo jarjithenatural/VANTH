@@ -1197,6 +1197,9 @@ namespace Vanth.EditorTools
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = tSkin; mr.shadowCastingMode = ShadowCastingMode.On;
             }
+            if (BuildStalkerSkinned(root, body, Bone)) { }
+            else
+            {
             body.hipHeight = 1.8f;
             body.hips = Bone("Hips", root.transform, new Vector3(0f, 1.8f, 0f));
             Skin(body.hips, ThresholdMeshes.Ovoid("Thr_S_Pelvis", 0.15f, 0.11f, 0.09f, 0.3f));
@@ -1229,6 +1232,7 @@ namespace Vanth.EditorTools
                 if (L) { body.shoulderL = sh; body.upperArmL = ua; body.foreArmL = fa; body.handL = hd; body.thighL = th; body.shinL = sn; body.footL = ft; }
                 else { body.shoulderR = sh; body.upperArmR = ua; body.foreArmR = fa; body.handR = hd; body.thighR = th; body.shinR = sn; body.footR = ft; }
             }
+            }
             // footsteps (three voices, each muffled by its own filter) and a voice for the creak
             var srcs = new List<AudioSource>(); var filters = new List<AudioLowPassFilter>();
             for (int i = 0; i < 3; i++)
@@ -1240,11 +1244,76 @@ namespace Vanth.EditorTools
             }
             body.stepSources = srcs.ToArray(); body.stepFilters = filters.ToArray();
             var vgo = new GameObject("Voice"); vgo.transform.SetParent(body.head, false);
-            var voice = vgo.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.spatialBlend = 1f; voice.rolloffMode = AudioRolloffMode.Logarithmic; voice.minDistance = 2f; voice.maxDistance = 40f; voice.volume = 0.5f;
+            var voice = vgo.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.spatialBlend = 1f; voice.rolloffMode = AudioRolloffMode.Logarithmic; voice.minDistance = 3f; voice.maxDistance = 45f; voice.volume = 0.8f;
             body.voice = voice;
             var st = root.AddComponent<Stalker>();
             st.body = body;
+            // its voice: breathing (heard close), growls, throat clicks, the scream (heard far down the corridors)
+            AudioSource HeadSource(string n, float min, float max) { var g = new GameObject(n); g.transform.SetParent(body.head, false); g.transform.localPosition = new Vector3(0f, 0.15f, 0.12f); var a = g.AddComponent<AudioSource>(); a.playOnAwake = false; a.spatialBlend = 1f; a.rolloffMode = AudioRolloffMode.Logarithmic; a.minDistance = min; a.maxDistance = max; a.dopplerLevel = 0f; return a; }
+            var sv = root.AddComponent<StalkerVoice>();
+            sv.stalker = st; sv.body = body;
+            sv.breath = HeadSource("Breath", 1.2f, 16f);
+            sv.voice = HeadSource("Growl", 4f, 70f);
             return st;
+        }
+
+        const string StalkerModelPath = "Assets/Art/Models/Threshold/VT_Stalker.fbx";
+
+        /// <summary>
+        /// The sculpted stalker (ArtSource/Blender/Threshold/vanth_stalker*.py): one continuous skinned body. The
+        /// joints are made here, where the FBX's joints are, as plain transforms at rest rotation zero (what
+        /// StalkerBody poses), and the mesh is re-bound to them, so nothing of Blender's bone axes reaches the game.
+        /// False (and nothing made) when the model isn't in the project; the builder then falls back to the old
+        /// procedural body.
+        /// </summary>
+        static bool BuildStalkerSkinned(GameObject root, StalkerBody body, System.Func<string, Transform, Vector3, Transform> bone)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(StalkerModelPath);
+            var src = model ? model.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            if (src == null || src.sharedMesh == null) return false;
+            var rest = new Dictionary<string, Vector3>();
+            foreach (var b in src.bones) rest[b.name] = model.transform.InverseTransformPoint(b.position);
+            string[] need = { "Hips", "Spine", "Chest", "Neck", "Head" };
+            foreach (var n in need) if (!rest.ContainsKey(n)) return false;
+
+            var made = new Dictionary<string, Transform>();
+            Transform J(string name, string parent)
+            {
+                var p = parent == null ? root.transform : made[parent];
+                Vector3 at = rest[name] - (parent == null ? Vector3.zero : rest[parent]);
+                return made[name] = bone(name, p, at);
+            }
+            body.hips = J("Hips", null); body.hipHeight = rest["Hips"].y;
+            body.spine = J("Spine", "Hips"); body.chest = J("Chest", "Spine"); body.neck = J("Neck", "Chest"); body.head = J("Head", "Neck");
+            foreach (var s in new[] { "L", "R" })
+            {
+                var sh = J("Shoulder" + s, "Chest"); var ua = J("UpperArm" + s, "Shoulder" + s); var fa = J("ForeArm" + s, "UpperArm" + s); var hd = J("Hand" + s, "ForeArm" + s);
+                var th = J("Thigh" + s, "Hips"); var sn = J("Shin" + s, "Thigh" + s); var ft = J("Foot" + s, "Shin" + s);
+                if (s == "L") { body.shoulderL = sh; body.upperArmL = ua; body.foreArmL = fa; body.handL = hd; body.thighL = th; body.shinL = sn; body.footL = ft; }
+                else { body.shoulderR = sh; body.upperArmR = ua; body.foreArmR = fa; body.handR = hd; body.thighR = th; body.shinR = sn; body.footR = ft; }
+            }
+
+            var skinGo = new GameObject("Stalker_Skin");
+            skinGo.transform.SetParent(root.transform, false);
+            var toModel = model.transform.worldToLocalMatrix * src.transform.localToWorldMatrix; // mesh space -> model space
+            skinGo.transform.localPosition = toModel.GetColumn(3); skinGo.transform.localRotation = toModel.rotation; skinGo.transform.localScale = toModel.lossyScale;
+            var bones = new Transform[src.bones.Length];
+            var binds = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (!made.TryGetValue(src.bones[i].name, out bones[i])) return false;
+                binds[i] = bones[i].worldToLocalMatrix * skinGo.transform.localToWorldMatrix;
+            }
+            var smr = skinGo.AddComponent<SkinnedMeshRenderer>();
+            smr.sharedMesh = ThresholdMeshes.Rebound(src.sharedMesh, "Thr_Stalker_Skinned", binds);
+            smr.bones = bones;
+            smr.rootBone = body.hips;
+            smr.quality = SkinQuality.Bone4;
+            smr.sharedMaterial = tSkin;
+            smr.shadowCastingMode = ShadowCastingMode.On;
+            // the bounds from the hips, wide enough for a lunge, a stride and an arm reaching out
+            smr.localBounds = new Bounds(new Vector3(0f, 0f, 0.3f), new Vector3(2.6f, 4.2f, 3.0f));
+            return true;
         }
 
         static void BuildThresholdSystems(MazeGraph graph, Stalker stalker, EscapeGate gate, EscapeDoor door, Bounds room)

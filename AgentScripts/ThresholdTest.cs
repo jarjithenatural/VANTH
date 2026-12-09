@@ -91,7 +91,7 @@ public static class ThresholdTest
     /// running carries far; a hard landing on iron rings out. Sounds behind walls travel the long way round.
     public static async Task<string> Hearing()
     {
-        Bind(); ir.enabled = false;
+        Bind(); ir.enabled = false; st.canSee = false;
         var sb = new StringBuilder();
         var noise = pm.GetComponent<PlayerNoise>();
         try
@@ -154,7 +154,7 @@ public static class ThresholdTest
             Noise.Emit(st.transform.position + st.transform.forward * 6f, 24f, NoiseKind.Step, true); await Frame();
             sb.AppendLine($"the same step 6 m away in the open: heard {st.Heard > h1}, state {st.Current}  {Ok(st.Heard > h1)}");
         }
-        finally { SetInput(Vector2.zero); ir.enabled = true; if (st) st.gameObject.SetActive(true); }
+        finally { SetInput(Vector2.zero); ir.enabled = true; if (st) { st.gameObject.SetActive(true); st.canSee = true; } }
         return sb.ToString();
     }
 
@@ -165,7 +165,7 @@ public static class ThresholdTest
     /// fragments kept.
     public static async Task<string> Hunt()
     {
-        Bind(); ir.enabled = false;
+        Bind(); ir.enabled = false; st.canSee = false;
         var sb = new StringBuilder();
         try
         {
@@ -227,7 +227,76 @@ public static class ThresholdTest
                 sb.AppendLine($"  back at checkpoint {cm.Current?.name} at {P(pm.SimulatedPosition)}, fragments kept {ThresholdSave.TakenCount}");
             }
         }
-        finally { SetInput(Vector2.zero); ir.enabled = true; }
+        finally { SetInput(Vector2.zero); ir.enabled = true; st.canSee = true; }
+        return sb.ToString();
+    }
+
+    // ------------------------------------------------------------------ sight
+    /// What it sees: a player in the open ahead of it; not one behind it, behind stone or deep in a hiding place.
+    /// Live: it walks toward a player standing in its way, stops, screams, runs at them and catches them.
+    public static async Task<string> Vision()
+    {
+        Bind(); ir.enabled = false;
+        var sb = new StringBuilder();
+        var voice = st.GetComponent<StalkerVoice>();
+        try
+        {
+            st.enabled = false;
+            var a = Cell(8, 5); var b = Cell(8, 4);
+            sb.AppendLine($"long axis cells 12 m apart, {graph.WalkDistance(a, b):0} m by the corridors");
+            async Task<bool> Check(Vector3 stalkerAt, Vector3 faceTo, Vector3 playerAt, bool crouch = false)
+            {
+                st.transform.position = stalkerAt;
+                var f = faceTo - stalkerAt; f.y = 0f; st.transform.rotation = Quaternion.LookRotation(f);
+                await Go(playerAt, Vector3.forward);
+                for (int i = 0; i < 10; i++) { SetInput(Vector2.zero, false, crouch); await Frame(); }
+                return st.InSight(out _);
+            }
+            sb.AppendLine($"standing in the open 12 m ahead of it: seen {await Check(a, b, b)}  {Ok(await Check(a, b, b))}");
+            bool behind = await Check(a, a + (a - b), b);
+            sb.AppendLine($"12 m behind it: seen {behind}  {Ok(!behind)}");
+            var far = Cell(8, 5) + (Cell(8, 4) - Cell(8, 5)) * 2.4f;
+            bool farOff = await Check(a, b, graph.StandNear(far));
+            sb.AppendLine($"~29 m ahead (past its range): seen {farOff}  {Ok(!farOff)}");
+            var c = Cell(8, 8); int found = -1;
+            for (int i = 0; i < graph.Count && found < 0; i++)
+            {
+                var p = graph.Centre(i); float straight = Vector3.Distance(p, c), walk = graph.WalkDistance(p, c);
+                if (straight < 14f && walk > 40f) found = i;
+            }
+            if (found >= 0)
+            {
+                bool wall = await Check(c, graph.Centre(found), graph.Centre(found));
+                sb.AppendLine($"facing a player {Vector3.Distance(c, graph.Centre(found)):0} m away through stone: seen {wall}  {Ok(!wall)}");
+            }
+            HidingSpot crawl = null;
+            foreach (var s in HidingSpot.Spots) if (!s.interactive) { crawl = s; break; }
+            if (crawl != null)
+            {
+                var front = graph.StandNear(crawl.mouth.position - crawl.Direction * 2.5f);
+                bool hid = await Check(front, crawl.deep.position, crawl.deep.position, true);
+                sb.AppendLine($"deep in a crawl space, it standing at the mouth looking in: seen {hid}  {Ok(!hid)}");
+            }
+
+            // live: it walks toward a player standing in its way
+            st.enabled = true;
+            st.ResetTo(a);
+            await Go(b, a - b);
+            int s0 = st.Sightings, scr0 = voice ? voice.Screams : 0, c0 = stage.Catches;
+            st.Debug_ForceState(Stalker.State.Investigate, b);
+            float t0 = Time.time; bool roared = false; float spottedAt = -1f;
+            while (Time.time - t0 < 12f && stage.Catches == c0)
+            {
+                SetInput(Vector2.zero);
+                if (spottedAt < 0f && st.Sightings > s0) spottedAt = Time.time - t0;
+                roared |= st.Roaring;
+                await Frame();
+            }
+            sb.AppendLine($"walking toward a player standing in its way: spotted after {spottedAt:0.0} s, screamed {roared} (voice {(voice ? voice.Screams - scr0 : -1)}), caught {stage.Catches > c0} after {Time.time - t0:0.0} s  {Ok(spottedAt >= 0f && roared && stage.Catches > c0)}");
+            if (stage.Catches > c0) { await Secs(4f); ir.enabled = false; }
+            sb.AppendLine($"growls so far {(voice ? voice.Growls : -1)}, breathing {(voice && voice.breath ? voice.breath.isPlaying : false)}  {Ok(voice && voice.breath && voice.breath.isPlaying)}");
+        }
+        finally { SetInput(Vector2.zero); ir.enabled = true; st.enabled = true; }
         return sb.ToString();
     }
 

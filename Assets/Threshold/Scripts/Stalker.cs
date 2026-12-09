@@ -5,9 +5,11 @@ using Parkour.Player;
 namespace Vanth.Threshold
 {
     /// <summary>
-    /// The thing that walks the Threshold. It is blind: everything it knows comes from sound on the noise bus,
+    /// The thing that walks the Threshold. It hunts mostly by sound on the noise bus,
     /// measured along the maze (a noise behind a wall reaches it the long way round, or not at all), and from
-    /// touch (its long arms, its body brushing past). It never reads where the player is to decide where to go.
+    /// touch (its long arms, its body brushing past), and by sight: a cone ahead of its head, blocked by stone, that
+    /// cannot see into a hiding place. A glimpse makes it stop and turn its head; a clear look makes it rear up,
+    /// scream and run straight at you, tracking you while it can see you.
     ///
     /// States: Patrol (walks the maze, stopping now and then), Listen (a sound: it freezes and turns toward it),
     /// Investigate (walks to where it thinks the sound came from, only roughly: the fainter, the less sure),
@@ -42,6 +44,19 @@ namespace Vanth.Threshold
         [Tooltip("Pursuing, it gives up on the trail after this long without a new sound (s).")]
         public float loseAfter = 3.5f;
 
+        [Header("Sight")]
+        public bool canSee = true;
+        [Tooltip("How far it sees a standing player (a crouching one at 60% of this).")]
+        public float sightRange = 24f;
+        [Tooltip("Half the width of what it sees ahead (degrees).")]
+        public float sightHalfAngle = 55f;
+        [Tooltip("Closer than this it notices you whichever way it faces.")]
+        public float nearSense = 3.5f;
+        [Tooltip("Seconds of clear view it needs, at middle distance, to be sure (quicker close, slower far).")]
+        public float spotTime = 0.6f;
+        [Tooltip("How long it rears and screams when it sees you, before it runs.")]
+        public float roarTime = 1.1f;
+
         [Header("Touch")]
         public float touchRadius = 1.3f;
         public float touchHeight = 2.6f;
@@ -59,13 +74,21 @@ namespace Vanth.Threshold
         public int Heard { get; private set; }
         public bool Reaching { get; private set; }
         public float Speed { get; private set; }
+        /// <summary>0 = nothing seen, 1 = sure it saw you (and gives chase).</summary>
+        public float Awareness { get; private set; }
+        public bool SeesPlayer { get; private set; }
+        public float LastSeenTime { get; private set; } = -99f;
+        public int Sightings { get; private set; }
+        public bool Roaring => Time.time < roarUntil;
+        /// <summary>Raised when it sees you clearly and starts the chase.</summary>
+        public event System.Action Spotted;
         /// <summary>Raised when it touches the player (the stage decides what happens).</summary>
         public event System.Action Caught;
         public readonly List<State> History = new List<State>();
 
         readonly List<Vector3> path = new List<Vector3>();
         readonly List<(Vector3 at, HidingSpot spot)> searchPoints = new List<(Vector3, HidingSpot)>();
-        float stateTime, waitUntil, targetSpeed;
+        float stateTime, waitUntil, targetSpeed, roarUntil = -99f, repathAt;
         Vector3 listenDir;
         HidingSpot reachSpot;
         float reachUntil;
@@ -117,6 +140,72 @@ namespace Vanth.Threshold
             }
         }
 
+        // ------------------------------------------------------------------ sight
+        /// <summary>Whether it can see the player right now (cone, range, stone in the way, hiding places).</summary>
+        public bool InSight(out float distance)
+        {
+            distance = 0f;
+            if (!canSee || player == null) return false;
+            Vector3 feet = player.SimulatedPosition;
+            foreach (var s in HidingSpot.Spots) if (s != null && s.Contains(feet)) return false;   // hidden is hidden
+            Vector3 eye = body && body.head ? body.head.position : transform.position + Vector3.up * 3f;
+            Vector3 chest = feet + Vector3.up * (player.IsCrouching ? 0.7f : 1.3f);
+            Vector3 flat = chest - eye; flat.y = 0f;
+            distance = flat.magnitude;
+            if (distance > sightRange * (player.IsCrouching ? 0.6f : 1f)) return false;
+            if (distance > nearSense && Vector3.Angle(transform.forward, flat) > sightHalfAngle) return false;
+            return Clear(eye, chest) || Clear(eye, feet + Vector3.up * 0.25f);
+        }
+
+        bool Clear(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from; float len = d.magnitude;
+            if (len < 0.3f) return true;
+            if (!Physics.Raycast(from, d / len, out var hit, len, ~0, QueryTriggerInteraction.Ignore)) return true;
+            return hit.collider.transform.IsChildOf(player.transform);   // the first thing in the way is the player
+        }
+
+        void See(float dt)
+        {
+            SeesPlayer = InSight(out float dist);
+            if (!SeesPlayer) { Awareness = Mathf.Max(0f, Awareness - 0.35f * dt); return; }
+            Vector3 feet = player.SimulatedPosition, here = transform.position;
+            LastSeenTime = Time.time;
+            // quicker close, slower far; quicker still when it is already hunting; running catches the eye
+            float need = dist < nearSense ? 0.35f : Mathf.Lerp(0.2f, spotTime * 2.2f, Mathf.Clamp01(dist / sightRange));
+            if (Current == State.Pursue || Current == State.Search || Current == State.Investigate) need *= 0.5f;
+            if (player.IsRunning) need *= 0.7f;
+            Awareness = Mathf.Min(1.5f, Awareness + dt / need);
+            Vector3 dir = feet - here; dir.y = 0f;
+
+            if (Awareness >= 1f)
+            {
+                Estimate = graph.StandNear(feet);
+                if (Current != State.Pursue)
+                {
+                    Sightings++;
+                    listenDir = dir;
+                    Enter(State.Pursue);
+                    roarUntil = Time.time + roarTime;
+                    if (body) body.Roar(dir, roarTime);
+                    Spotted?.Invoke();
+                    Repath(Estimate); repathAt = Time.time + 0.3f;
+                }
+                else if (Time.time > repathAt) { Repath(Estimate); repathAt = Time.time + 0.3f; }
+                if (Roaring) listenDir = dir;
+                return;
+            }
+            // a glimpse: it stops and turns its head toward it, then goes to look if it sees nothing more
+            if (Awareness > 0.3f && !Reaching && (Current == State.Patrol || Current == State.Return || Current == State.Rest || Current == State.Search || Current == State.Investigate))
+            {
+                listenDir = dir;
+                Estimate = graph.StandNear(feet);
+                Enter(State.Listen);
+                waitUntil = Time.time + 1.6f;
+            }
+            else if (Current == State.Listen) { listenDir = dir; Estimate = graph.StandNear(feet); waitUntil = Mathf.Max(waitUntil, Time.time + 0.5f); }
+        }
+
         // ------------------------------------------------------------------ states
         void Enter(State s)
         {
@@ -138,6 +227,7 @@ namespace Vanth.Threshold
         public void ResetTo(Vector3 pos)
         {
             transform.position = pos; path.Clear(); Evidence = 0f; caughtThisLife = false; Reaching = false;
+            Awareness = 0f; SeesPlayer = false; roarUntil = -99f;
             Enter(State.Patrol);
         }
 
@@ -212,6 +302,7 @@ namespace Vanth.Threshold
             if (graph == null) return;
             float dt = Time.deltaTime;
             Evidence = Mathf.Max(0f, Evidence - evidenceFade * dt);
+            See(dt);
 
             bool arrived = Walk(dt);
             switch (Current)
@@ -245,7 +336,7 @@ namespace Vanth.Threshold
                     else if (Time.time > waitUntil) NextSearchPoint();
                     break;
                 case State.Pursue:
-                    if (arrived && Time.time - LastHeardTime > loseAfter) { Evidence *= 0.3f; Enter(State.Search); }
+                    if (arrived && !SeesPlayer && Time.time - Mathf.Max(LastHeardTime, LastSeenTime) > loseAfter) { Evidence *= 0.3f; Awareness = Mathf.Min(Awareness, 0.5f); Enter(State.Search); }
                     break;
                 case State.Return:
                     if (arrived) Enter(State.Patrol);
@@ -272,10 +363,10 @@ namespace Vanth.Threshold
         bool Walk(float dt)
         {
             float want = path.Count > 0 ? targetSpeed : 0f;
-            if (Current == State.Listen || Reaching) want = 0f;
+            if (Current == State.Listen || Reaching || Roaring) want = 0f;
             Speed = Mathf.MoveTowards(Speed, want, (want > Speed ? 3.5f : 7f) * dt);
             Vector3 pos = transform.position;
-            Vector3 face = Reaching && reachSpot != null ? reachSpot.Direction : Current == State.Listen && listenDir.sqrMagnitude > 0.01f ? listenDir : Vector3.zero;
+            Vector3 face = Reaching && reachSpot != null ? reachSpot.Direction : (Current == State.Listen || Roaring) && listenDir.sqrMagnitude > 0.01f ? listenDir : Vector3.zero;
             if (path.Count > 0)
             {
                 Vector3 to = path[0]; to.y = pos.y;
