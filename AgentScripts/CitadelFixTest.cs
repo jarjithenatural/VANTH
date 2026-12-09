@@ -105,6 +105,87 @@ public static class CitadelFixTest
         return sb.ToString();
     }
 
+    /// Every stair: its stone has collision (sampled inside each step block and the underside), it can't be walked
+    /// into from the side, and it still walks up and down as before.
+    public static async Task<string> Stairs()
+    {
+        Bind(); ir.enabled = false;
+        var sb = new StringBuilder();
+        try
+        {
+            foreach (var name in new[] { "GrandStair", "DaisStair", "DescentStair", "Bridge_Stair" })
+            {
+                var g = GameObject.Find(name);
+                int n = 0, hollow = 0;
+                foreach (Transform c in g.transform)
+                {
+                    if (!c.name.StartsWith("Step_") && c.name != "Soffit") continue;
+                    var b = c.GetComponent<MeshFilter>().sharedMesh.bounds; // the piece's own shape (local), not a world box round it
+                    for (int k = 0; k < 5; k++)
+                    {
+                        var p = c.TransformPoint(new Vector3(Mathf.Lerp(b.min.x, b.max.x, 0.05f + 0.9f * k / 4f), b.center.y - b.extents.y * 0.5f, b.center.z));
+                        n++; if (!Physics.CheckSphere(p, 0.25f)) hollow++;
+                    }
+                }
+                sb.AppendLine($"{name}: {hollow}/{n} points inside the stone without collision  {Ok(hollow == 0)}");
+            }
+            async Task<Vector3> WalkFor(Vector3 from, Vector3 dir, int frames, float input = 1f)
+            {
+                await Go(from, dir);
+                for (int i = 0; i < frames; i++) { SetInput(new Vector2(0f, input)); await Frame(); }
+                for (int i = 0; i < 10; i++) { SetInput(Vector2.zero); await Frame(); }
+                return pm.SimulatedPosition;
+            }
+            var a = await WalkFor(new Vector3(-12f, -40f, 262f), Vector3.right, 120);
+            sb.AppendLine($"into the Grand Stair's side from the hall floor: stopped at x {a.x:0.00} (side at -7)  {Ok(a.x < -7.2f)}");
+            var d = await WalkFor(new Vector3(-17f, -40f, 396f), Vector3.right, 120);
+            sb.AppendLine($"into the Dais Stair's side: stopped at x {d.x:0.00} (side at -12)  {Ok(d.x < -12.2f || d.y > -39.5f)} at {P(d)}");
+            var down = await WalkFor(new Vector3(0f, 0f, 183f), Vector3.forward, 400);
+            sb.AppendLine($"down the Grand Stair: {P(down)}  {Ok(down.z > 266f && down.y < -39.5f)}");
+            var up = await WalkFor(new Vector3(0f, -40f, 366f), Vector3.forward, 400);
+            sb.AppendLine($"up the Dais Stair: {P(up)}  {Ok(up.z > 419f && up.y > -16.5f)}");
+            var desc = await WalkFor(new Vector3(0f, -16f, 494f), Vector3.forward, 300);
+            sb.AppendLine($"down the Descent Stair: {P(desc)}  {Ok(desc.z > 520f && Mathf.Abs(desc.y - (-16f - (desc.z - 496f) * 0.5f)) < 2.5f)}");
+        }
+        finally { SetInput(Vector2.zero); ir.enabled = true; }
+        return sb.ToString();
+    }
+
+    /// The throat's three voids, walking and running (double-tap W).
+    public static async Task<string> Throat()
+    {
+        Bind(); ir.enabled = false;
+        var sb = new StringBuilder();
+        try
+        {
+            foreach (bool run in new[] { false, true })
+            {
+                int r0 = cm.RespawnCount;
+                await Go(new Vector3(0f, 0f, 72f), Vector3.forward);
+                typeof(PlayerInputReader).GetField("<RunHeld>k__BackingField", F)?.SetValue(ir, run);
+                float[] edges = { 92f, 112f, 134f };
+                int next = 0; float t0 = Time.time; bool fell = false; float top = 0f;
+                while (Time.time - t0 < 20f && pm.SimulatedPosition.z < 166f)
+                {
+                    var p = pm.SimulatedPosition;
+                    pm.transform.rotation = Quaternion.LookRotation(Vector3.forward + new Vector3(-p.x * 0.1f, 0f, 0f));
+                    bool jump = next < edges.Length && pm.IsGrounded && p.z > edges[next] - 0.6f;
+                    if (jump) next++;
+                    SetInput(new Vector2(0f, 1f), jump);
+                    typeof(PlayerInputReader).GetField("<RunHeld>k__BackingField", F)?.SetValue(ir, run);
+                    await Frame();
+                    top = Mathf.Max(top, new Vector3(pm.Velocity.x, 0f, pm.Velocity.z).magnitude);
+                    if (cm.RespawnCount != r0 || pm.SimulatedPosition.y < -3f) { fell = true; break; }
+                }
+                typeof(PlayerInputReader).GetField("<RunHeld>k__BackingField", F)?.SetValue(ir, false);
+                sb.AppendLine($"{(run ? "running" : "walking")} (top {top:0.0} m/s): {(fell ? $"fell in void {next}" : "crossed all three")} at {P(pm.SimulatedPosition)}");
+                if (fell) await Secs(3f);
+            }
+        }
+        finally { SetInput(Vector2.zero); ir.enabled = true; }
+        return sb.ToString();
+    }
+
     public static async Task<string> Cage()
     {
         Bind(); ir.enabled = false;

@@ -198,7 +198,7 @@ namespace Vanth.EditorTools
         /// or -Z (dir = -1). Visual treads and a soffit; one smooth ramp collider (the player has no step-up), so it
         /// can be run, slid and walked both ways.
         /// </summary>
-        static void Stair(Transform parent, string name, float x, float width, float zTop, float yTop, int steps, float rise, float run, int dir, Material mat, bool soffit = true, float solidTo = float.NaN, bool solidSoffit = false)
+        static void Stair(Transform parent, string name, float x, float width, float zTop, float yTop, int steps, float rise, float run, int dir, Material mat, bool soffit = true, float solidTo = float.NaN, bool solidSoffit = true)
         {
             // The ramp runs from the landing edge (zTop, yTop) to the foot (zTop + dir*l, yTop - h). Each tread's top
             // sits on that line at the tread's middle, so the feet are never more than half a riser off the stone.
@@ -210,7 +210,11 @@ namespace Vanth.EditorTools
                 float yt = yTop - rise * (i + 0.5f);
                 if (!float.IsNaN(solidTo)) depth = yt - solidTo;
                 float zc = zTop + dir * run * (i + 0.5f);
-                B(g, $"Step_{i:000}", new Vector3(width, depth, run), new Vector3(x, yt - depth, zc), mat, false, 0.05f);
+                var step = B(g, $"Step_{i:000}", new Vector3(width, depth, run), new Vector3(x, yt - depth, zc), mat, false, 0.05f);
+                // The stone itself is solid (it can't be walked or jumped into from the side or below). Its collider
+                // stops 2 cm under the tread, so the ramp (which is at or above every tread) stays the only thing walked on.
+                var sc = step.AddComponent<BoxCollider>();
+                sc.size = new Vector3(width, depth - 0.02f, run); sc.center = new Vector3(0f, (depth - 0.02f) * 0.5f, 0f);
             }
             float h = steps * rise, l = steps * run;
             float len = Mathf.Sqrt(h * h + l * l);
@@ -231,7 +235,7 @@ namespace Vanth.EditorTools
             if (soffit)
             {
                 // The underside, seen from below: a sloped slab under the treads, inset so no faces coincide.
-                // solidSoffit: the underside is solid too (a stair that can be walked under and jumped into).
+                // The underside is solid too (it can be walked under and jumped into).
                 var s = B(g, "Soffit", new Vector3(width - 0.3f, 2.4f, len - 1f), Vector3.zero, mat, solidSoffit, 0.2f);
                 s.transform.localRotation = rot;
                 s.transform.localPosition = mid + rot * new Vector3(0f, -(rise + 0.4f) - 2.4f, 0f);

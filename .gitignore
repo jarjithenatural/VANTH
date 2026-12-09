@@ -65,3 +65,7 @@ Thumbs.db
 /AgentScripts/Audit.cs
 /AgentScripts/Scout.cs
 /AgentScripts/Wait.cs
+
+# Local machine config and Blender autosave backups
+.mcp.json
+*.blend1

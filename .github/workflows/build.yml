@@ -1,0 +1,124 @@
+# VANTH build pipeline (GitHub Actions + GameCI).
+#
+#  1. checks  : fast, no Unity. Every asset has its .meta (and no .meta is orphaned), C# files are not empty,
+#               and nothing that must never be committed slipped in (.mcp.json, Blender .blend1 backups,
+#               Library/Temp folders).
+#  2. build   : compiles the project and builds the Windows game with the scenes in Build Settings, then uploads
+#               it as a downloadable artifact. A failed compile fails the run.
+#
+# The build needs a Unity licence, stored as repository secrets (Settings > Secrets and variables > Actions):
+#   UNITY_LICENSE   the contents of your Unity_lic.ulf file (Personal licence)
+#   UNITY_EMAIL     your Unity account email
+#   UNITY_PASSWORD  your Unity account password
+# Until they are added, the build job skips itself with a notice (the checks still run).
+# Licence activation guide: https://game.ci/docs/github/activation
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nothing that must not be committed
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.mcp\.json$|\.blend1$|^(Library|Temp|Obj|Build|Builds|Logs|UserSettings)/' || true)
+          if [ -n "$bad" ]; then echo "::error::These files must not be committed:"; echo "$bad"; exit 1; fi
+
+      - name: Every asset has a .meta, and every .meta has its asset
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            case "$f" in *.meta) continue;; esac
+            [ -e "$f.meta" ] || { echo "::error file=$f::missing $f.meta"; fail=1; }
+          done < <(git ls-files Assets)
+          # folders need a .meta too
+          while IFS= read -r d; do
+            [ "$d" = "Assets" ] && continue
+            [ -e "$d.meta" ] || { echo "::error file=$d::missing $d.meta (folder)"; fail=1; }
+          done < <(git ls-files Assets | sed 's|/[^/]*$||' | sort -u)
+          while IFS= read -r m; do
+            a="${m%.meta}"
+            [ -e "$a" ] || { echo "::error file=$m::orphaned .meta (no $a)"; fail=1; }
+          done < <(git ls-files 'Assets/*.meta')
+          exit $fail
+
+      - name: No empty C# files
+        run: |
+          empty=$(git ls-files '*.cs' | while read -r f; do [ -s "$f" ] || echo "$f"; done)
+          if [ -n "$empty" ]; then echo "::error::Empty C# files:"; echo "$empty"; exit 1; fi
+
+  build:
+    name: Build Windows
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Licence present?
+        id: licence
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::notice::UNITY_LICENSE secret is not set: the Windows build is skipped. See the notes at the top of .github/workflows/build.yml."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Free disk space (the Unity image is large)
+        if: steps.licence.outputs.ok == 'true'
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+        if: steps.licence.outputs.ok == 'true'
+
+      - name: Cache Library
+        if: steps.licence.outputs.ok == 'true'
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-StandaloneWindows64-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: |
+            Library-StandaloneWindows64-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}-
+            Library-StandaloneWindows64-
+
+      - name: Build
+        if: steps.licence.outputs.ok == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: auto           # read from ProjectSettings/ProjectVersion.txt
+          targetPlatform: StandaloneWindows64
+          buildName: VANTH
+          versioning: None
+
+      - name: Upload the build
+        if: steps.licence.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: VANTH-Windows-${{ github.sha }}
+          path: build/StandaloneWindows64
+          retention-days: 14

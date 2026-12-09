@@ -41,7 +41,9 @@ namespace Vanth.Citadel
         public float objectiveHold = 7f;
 
         [Header("Movement in the Citadel (the Firmament is untouched)")]
-        [Tooltip("Run, sprint and slide-boost speeds are scaled by this inside the Citadel only.")]
+        [Tooltip("Walking speed (W held, no double-tap) is scaled by this inside the Citadel only: calmer footwork for parkour.")]
+        [Range(0.5f, 1f)] public float walkScale = 0.77f;
+        [Tooltip("Running (double-tap W) and slide-boost speeds are scaled by this inside the Citadel only.")]
         [Range(0.7f, 1f)] public float speedScale = 0.92f;
         [Tooltip("Jump height (and the wall jump's lift with it) is scaled by this inside the Citadel only.")]
         [Range(0.7f, 1f)] public float jumpScale = 0.92f;
@@ -108,8 +110,8 @@ namespace Vanth.Citadel
             if (player == null || player.settings == null) return;
             var s = Instantiate(player.settings);
             s.name = player.settings.name + " (Citadel)";
-            s.runSpeed *= speedScale;
-            s.sprintSpeed *= speedScale;
+            s.runSpeed *= walkScale;   // walking (13 -> 10 m/s by default)
+            s.sprintSpeed *= speedScale; // running, double-tap W
             s.slideBoostMaxSpeed *= speedScale;
             s.jumpHeight *= jumpScale;
             s.wallJumpUpSpeed *= Mathf.Sqrt(jumpScale); // the same loss of lift as the plain jump

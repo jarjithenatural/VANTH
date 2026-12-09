@@ -181,10 +181,11 @@ public static class CitadelTest
                 bool jump = next < edges.Length && pm.IsGrounded && p.z > edges[next] - 0.9f; // take off near the edge
                 if (jump) next++;
                 SetInput(new Vector2(0f, 1f), jump);
+                typeof(PlayerInputReader).GetField("<RunHeld>k__BackingField", F).SetValue(ir, true); // running (double-tap W): the last void needs it in the Citadel
                 await Frame();
                 if (cm.RespawnCount != r0 || pm.SimulatedPosition.y < -3f) { fell = true; break; }
             }
-            SetInput(Vector2.zero, false);
+            SetInput(Vector2.zero, false); typeof(PlayerInputReader).GetField("<RunHeld>k__BackingField", F).SetValue(ir, false);
             sb.AppendLine($"{Ok(!fell && pm.SimulatedPosition.z >= 166f)} throat run: reached {P(pm.SimulatedPosition)} voids jumped {next}/3 light {lightRun.Ember:0.00}");
         }
         finally { SetInput(Vector2.zero, false); ir.enabled = true; }

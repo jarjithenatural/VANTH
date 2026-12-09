@@ -292,3 +292,12 @@ The whole map is generated from code. The imported art is the Blender megastruct
 Saved progress (echoes, best times, the last vessel lit), settings (language, sensitivity) and the questionnaire answers are stored in PlayerPrefs under `VANTH.*`.
 
 `Library/`, `Temp/`, `Obj/`, `Build/`, `Logs/` and `UserSettings/` are git-ignored.
+
+## Build pipeline (CI)
+
+`.github/workflows/build.yml` runs on every push to `main`, on pull requests, and by hand (Actions > Build > Run workflow).
+
+1. **Repository checks** (no Unity, under a minute): every asset has its `.meta` (and no `.meta` is orphaned), no C# file is empty, and nothing that must not be committed slipped in (`.mcp.json`, Blender `.blend1` backups, `Library/`, `Temp/`).
+2. **Build Windows** ([GameCI](https://game.ci)): compiles the project with the editor version in `ProjectSettings/ProjectVersion.txt` and builds the scenes in Build Settings. The game is attached to the run as a downloadable artifact for 14 days. A compile error fails the run.
+
+The build needs a Unity licence stored as repository secrets (Settings > Secrets and variables > Actions): `UNITY_LICENSE` (the contents of the `.ulf` licence file), `UNITY_EMAIL` and `UNITY_PASSWORD`. Until they exist the build job skips itself with a notice and only the checks run. See https://game.ci/docs/github/activation.
