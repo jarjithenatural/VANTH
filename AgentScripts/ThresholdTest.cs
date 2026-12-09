@@ -123,10 +123,17 @@ public static class ThresholdTest
             sb.AppendLine($"jump and land on stone: carries {jl:0.0} m  {Ok(jl > w.r)}");
             // land on the iron plinth
             var iron = GameObject.Find("IronPlinth_Top");
+            var acoustics = iron.GetComponent<SurfaceAcoustics>();
+            sb.AppendLine($"iron plinth marked hollow: {(acoustics != null ? $"loudness {acoustics.loudness:0.0}" : "no")}  {Ok(acoustics != null)}");
             await Go(iron.transform.position + new Vector3(2.2f, 3.5f, 2.2f), Vector3.forward); Noise.Recent.Clear();
             await Secs(1.2f);
             float il = 0f; foreach (var e in Noise.Recent) if (e.kind == NoiseKind.Land) il = Mathf.Max(il, e.radius);
-            sb.AppendLine($"drop 2.3 m onto iron: carries {il:0.0} m  {Ok(il > jl * 1.4f)}");
+            sb.AppendLine($"drop 2.6 m onto iron: carries {il:0.0} m");
+            // the same drop onto stone, beside it: the iron must be the louder of the two
+            await Go(iron.transform.position + new Vector3(-4.2f, 3.5f - 0.9f, 0f), Vector3.forward); Noise.Recent.Clear();
+            await Secs(1.2f);
+            float sl = 0f; foreach (var e in Noise.Recent) if (e.kind == NoiseKind.Land) sl = Mathf.Max(sl, e.radius);
+            sb.AppendLine($"the same drop onto stone beside it: carries {sl:0.0} m  {Ok(il > sl * 1.5f)}");
 
             // the stalker hears through the corridors, not through stone
             st.gameObject.SetActive(true);
