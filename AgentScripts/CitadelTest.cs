@@ -178,7 +178,7 @@ public static class CitadelTest
             {
                 var p = pm.SimulatedPosition;
                 FaceFlat(Vector3.forward + new Vector3(-p.x * 0.1f, 0f, 0f));
-                bool jump = next < edges.Length && pm.IsGrounded && p.z > edges[next] - 1.6f;
+                bool jump = next < edges.Length && pm.IsGrounded && p.z > edges[next] - 0.9f; // take off near the edge
                 if (jump) next++;
                 SetInput(new Vector2(0f, 1f), jump);
                 await Frame();

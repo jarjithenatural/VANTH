@@ -198,7 +198,7 @@ namespace Vanth.EditorTools
         /// or -Z (dir = -1). Visual treads and a soffit; one smooth ramp collider (the player has no step-up), so it
         /// can be run, slid and walked both ways.
         /// </summary>
-        static void Stair(Transform parent, string name, float x, float width, float zTop, float yTop, int steps, float rise, float run, int dir, Material mat, bool soffit = true, float solidTo = float.NaN)
+        static void Stair(Transform parent, string name, float x, float width, float zTop, float yTop, int steps, float rise, float run, int dir, Material mat, bool soffit = true, float solidTo = float.NaN, bool solidSoffit = false)
         {
             // The ramp runs from the landing edge (zTop, yTop) to the foot (zTop + dir*l, yTop - h). Each tread's top
             // sits on that line at the tread's middle, so the feet are never more than half a riser off the stone.
@@ -231,7 +231,8 @@ namespace Vanth.EditorTools
             if (soffit)
             {
                 // The underside, seen from below: a sloped slab under the treads, inset so no faces coincide.
-                var s = B(g, "Soffit", new Vector3(width - 0.3f, 2.4f, len - 1f), Vector3.zero, mat, false, 0.2f);
+                // solidSoffit: the underside is solid too (a stair that can be walked under and jumped into).
+                var s = B(g, "Soffit", new Vector3(width - 0.3f, 2.4f, len - 1f), Vector3.zero, mat, solidSoffit, 0.2f);
                 s.transform.localRotation = rot;
                 s.transform.localPosition = mid + rot * new Vector3(0f, -(rise + 0.4f) - 2.4f, 0f);
             }

@@ -40,6 +40,12 @@ namespace Vanth.Citadel
         public float objectiveFromZ = 170f;
         public float objectiveHold = 7f;
 
+        [Header("Movement in the Citadel (the Firmament is untouched)")]
+        [Tooltip("Run, sprint and slide-boost speeds are scaled by this inside the Citadel only.")]
+        [Range(0.7f, 1f)] public float speedScale = 0.92f;
+        [Tooltip("Jump height (and the wall jump's lift with it) is scaled by this inside the Citadel only.")]
+        [Range(0.7f, 1f)] public float jumpScale = 0.92f;
+
         [Header("World")]
         public Light sun;
         public Bounds[] killZones = new Bounds[0];
@@ -90,6 +96,24 @@ namespace Vanth.Citadel
             if (sun) baseSun = sun.intensity;
             foreach (var f in fragments) if (f) f.stage = this;
             if (door) door.stage = this;
+            TameMovement();
+        }
+
+        /// <summary>
+        /// The Citadel is walked more than raced: the player moves a little slower and jumps a little lower here.
+        /// The shared MovementSettings asset is never changed: this scene's player gets its own copy.
+        /// </summary>
+        void TameMovement()
+        {
+            if (player == null || player.settings == null) return;
+            var s = Instantiate(player.settings);
+            s.name = player.settings.name + " (Citadel)";
+            s.runSpeed *= speedScale;
+            s.sprintSpeed *= speedScale;
+            s.slideBoostMaxSpeed *= speedScale;
+            s.jumpHeight *= jumpScale;
+            s.wallJumpUpSpeed *= Mathf.Sqrt(jumpScale); // the same loss of lift as the plain jump
+            player.settings = s;
         }
 
         void OnDestroy()

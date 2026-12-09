@@ -334,7 +334,7 @@ namespace Vanth.EditorTools
 
             // The stair from the ground (north, z 900) up to the bridge's landing (z 881..885, -127).
             BX(g, "Bridge_Landing", V(-7f, WG, 881f), V(-3f, -127f, 885f), mCit);
-            Stair(g, "Bridge_Stair", -5f, 4f, 885f, -127f, 15, 0.6f, 1f, 1, mCit);
+            Stair(g, "Bridge_Stair", -5f, 4f, 885f, -127f, 15, 0.6f, 1f, 1, mCit, true, float.NaN, true);
 
             // The hanging bridge: a slab on four rods from the span, between the landing and L1.
             var slab = WPiece(g, "Bridge_Slab", "VW_HangSlab", mCit, Vector3.zero, Quaternion.identity, true);

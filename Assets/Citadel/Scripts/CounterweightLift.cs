@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using Parkour.Player;
+using Vanth.Checkpoints;
 
 namespace Vanth.Citadel
 {
@@ -16,6 +18,8 @@ namespace Vanth.Citadel
         [Tooltip("Chains hang from their top (pivot at the wheel); their length is their local Y scale.")]
         public Transform cageChain, weightChain;
         public float duration = 13f;
+        [Tooltip("Half the cage's footprint (local x, z) from its pivot, which is at the bottom of its floor plate.")]
+        public Vector2 cageHalfSize = new Vector2(2f, 2f);
         public bool Lowered { get; private set; }
         public event Action Arrived;
 
@@ -46,6 +50,29 @@ namespace Vanth.Citadel
             if (weightChain) { var s = weightChain.localScale; s.y = Mathf.Max(0.5f, weightChainRest - weightTravel.magnitude * k); weightChain.localScale = s; }
         }
 
+        PlayerMovement player; PlayerMotor motor; CheckpointManager checkpoints;
+
+        /// <summary>
+        /// The cage comes down on whoever stands under it: instead of pinning them under (or inside) its floor, the
+        /// player goes back to the last checkpoint. Nothing else is reset: fragments taken or set stay as they are,
+        /// and the cage carries on down.
+        /// </summary>
+        void CrushCheck()
+        {
+            if (cage == null) return;
+            if (player == null) { player = FindAnyObjectByType<PlayerMovement>(); if (player) motor = player.GetComponent<PlayerMotor>(); }
+            if (checkpoints == null) checkpoints = FindAnyObjectByType<CheckpointManager>();
+            if (player == null || checkpoints == null) return;
+            Vector3 feet = player.SimulatedPosition;
+            float r = player.settings != null ? player.settings.radius : 0.4f;
+            float height = motor != null ? motor.Height : 1.8f;
+            Vector3 local = cage.InverseTransformPoint(feet);
+            bool under = Mathf.Abs(local.x) < cageHalfSize.x + r && Mathf.Abs(local.z) < cageHalfSize.y + r;
+            float floorY = cage.position.y;
+            // Below the cage's floor and its head (almost) touching it: the cage has come down on them.
+            if (under && feet.y < floorY && feet.y + height > floorY - 0.1f) checkpoints.Respawn();
+        }
+
         IEnumerator Run()
         {
             running = true;
@@ -55,6 +82,7 @@ namespace Vanth.Citadel
                 float k = t / duration;
                 Pose(Mathf.SmoothStep(0f, 1f, k));
                 Physics.SyncTransforms();
+                CrushCheck();
                 tick -= Time.deltaTime;
                 if (tick <= 0f && wheel != null)
                 {
