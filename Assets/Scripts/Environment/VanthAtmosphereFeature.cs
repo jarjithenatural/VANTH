@@ -11,7 +11,8 @@ namespace Vanth.Environment
     /// through an exponential height fog and samples the sun's shadow map along the way: air in the open is lit by the
     /// sun, air in the shadow of a tower is not, so shafts of light fall between the structures. The light it adds and
     /// the light it absorbs are energy-balanced, and the scene's ordinary distance fog still applies on top.
-    /// Lives only on the outdoor renderer (PC_Renderer_Outdoor); the interior renderers never run it.
+    /// Runs on PC_Renderer_Outdoor (shader Hidden/VANTH/OutdoorAtmosphere) and, with its own settings and shader
+    /// (Hidden/VANTH/CitadelAtmosphere, which also catches the lamps), on PC_Renderer_Citadel.
     /// </summary>
     public class VanthAtmosphereFeature : ScriptableRendererFeature
     {
@@ -34,6 +35,8 @@ namespace Vanth.Environment
             [Tooltip("Strength of the sunlight scattered by the air.")]
             public float sunStrength = 0.22f;
             [Range(0f, 0.9f)] public float anisotropy = 0.55f;
+            [Tooltip("Light of point lamps scattered by the air (Citadel shader only; the outdoor shader ignores it).")]
+            public float pointStrength = 0f;
         }
 
         public Settings settings = new Settings();
@@ -66,15 +69,20 @@ namespace Vanth.Environment
             static readonly int Steps = Shader.PropertyToID("_AtmoSteps"), MaxDist = Shader.PropertyToID("_AtmoMaxDistance"),
                 Density = Shader.PropertyToID("_AtmoDensity"), Base = Shader.PropertyToID("_AtmoBaseHeight"),
                 Falloff = Shader.PropertyToID("_AtmoFalloff"), AmbientScale = Shader.PropertyToID("_AtmoAmbientScale"), FogScale = Shader.PropertyToID("_AtmoFogScale"),
-                Sun = Shader.PropertyToID("_AtmoSunStrength"), Aniso = Shader.PropertyToID("_AtmoAnisotropy");
+                Sun = Shader.PropertyToID("_AtmoSunStrength"), Aniso = Shader.PropertyToID("_AtmoAnisotropy"),
+                Points = Shader.PropertyToID("_AtmoPointStrength"), LampPos = Shader.PropertyToID("_AtmoLampPos"),
+                LampCol = Shader.PropertyToID("_AtmoLampCol"), LampCount = Shader.PropertyToID("_AtmoLampCount");
+            const int MaxLamps = 64;
+            readonly Vector4[] lampPos = new Vector4[MaxLamps], lampCol = new Vector4[MaxLamps];
 
             Material material;
+            Settings settings;
 
             public AtmospherePass() { requiresIntermediateTexture = true; }
 
             public void Setup(Material m, Settings s)
             {
-                material = m;
+                material = m; settings = s;
                 m.SetFloat(Steps, s.steps);
                 m.SetFloat(MaxDist, s.maxDistance);
                 m.SetFloat(Density, s.density);
@@ -84,6 +92,35 @@ namespace Vanth.Environment
                 m.SetFloat(FogScale, RenderSettings.fog ? RenderSettings.fogDensity / Mathf.Max(1e-6f, s.referenceFog) : 0f);
                 m.SetFloat(Sun, s.sunStrength);
                 m.SetFloat(Aniso, s.anisotropy);
+                m.SetFloat(Points, s.pointStrength);
+            }
+
+            /// <summary>The visible point and spot lamps near the camera, for the closed-form lamp scattering.</summary>
+            void UploadLamps(ContextContainer frameData)
+            {
+                int n = 0;
+                if (settings != null && settings.pointStrength > 0f)
+                {
+                    var lights = frameData.Get<UniversalLightData>().visibleLights;
+                    Vector3 cam = frameData.Get<UniversalCameraData>().worldSpaceCameraPos;
+                    for (int i = 0; i < lights.Length && n < MaxLamps; i++)
+                    {
+                        var v = lights[i];
+                        if (v.lightType != LightType.Point && v.lightType != LightType.Spot) continue;
+                        Color c = v.finalColor;
+                        if (c.maxColorComponent <= 1e-3f) continue;
+                        Vector3 p = v.localToWorldMatrix.GetColumn(3);
+                        if ((p - cam).magnitude - v.range > settings.maxDistance) continue;
+                        lampPos[n] = new Vector4(p.x, p.y, p.z, v.range);
+                        // a lamp carried by the player (or right beside the eye) would fill the view with glare: its air glow
+                        // fades in only from a few metres away, as it would to an eye adapted to it
+                        float near = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 9f, (p - cam).magnitude));
+                        lampCol[n] = new Vector4(c.r * near, c.g * near, c.b * near, 0f);
+                        n++;
+                    }
+                }
+                material.SetFloat(LampCount, n);
+                if (n > 0) { material.SetVectorArray(LampPos, lampPos); material.SetVectorArray(LampCol, lampCol); }
             }
 
             class PassData { public Material material; }
@@ -92,6 +129,7 @@ namespace Vanth.Environment
             {
                 var res = frameData.Get<UniversalResourceData>();
                 if (res.isActiveTargetBackBuffer || !res.cameraDepthTexture.IsValid()) return;
+                UploadLamps(frameData);
                 using (var builder = renderGraph.AddRasterRenderPass<PassData>("VANTH Atmosphere", out var data))
                 {
                     data.material = material;
