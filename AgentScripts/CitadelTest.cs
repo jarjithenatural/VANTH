@@ -15,6 +15,10 @@ public static class CitadelTest
     static PlayerMovement pm; static PlayerInputReader ir; static PlayerCameraController look; static CitadelStage stage; static CheckpointManager cm; static CitadelLight lightRun;
 
     static async Task Frame() { int f = Time.frameCount; while (Time.frameCount == f) await Task.Yield(); }
+    /// Air control changes speed by airAcceleration * runSpeed * wish per second, for as long as the key is held, and a
+    /// held key lasts at least one frame (2.5 ticks at 40 fps). The share of full input that makes the change wanted
+    /// (dv) within this frame, so the bot steers the same at any frame rate.
+    static float FrameShare(float dv) { var s = pm.settings; return Mathf.Clamp01(dv / (s.airAcceleration * s.runSpeed * Mathf.Max(Time.deltaTime, 1f / s.tickRate))); }
     static async Task Secs(float s) { float t = Time.time + s; while (Time.time < t) await Frame(); }
     static Vector3 H(Vector3 v) => new Vector3(v.x, 0f, v.z);
     static string P(Vector3 v) => $"({v.x:0.0},{v.y:0.00},{v.z:0.0})";
@@ -52,7 +56,7 @@ public static class CitadelTest
     static async Task Go(Vector3 feet, Vector3 lookAt)
     {
         pm.Teleport(feet + Vector3.up * 0.05f, Quaternion.LookRotation(H(lookAt - feet).sqrMagnitude > 0.01f ? H(lookAt - feet).normalized : Vector3.forward));
-        for (int i = 0; i < 10; i++) { SetInput(Vector2.zero, false); Face(lookAt); await Frame(); }
+        for (float _tEnd = Time.time + 10f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false); Face(lookAt); await Frame(); }
     }
 
     /// Walk to a point on the same level (slowing near it).
@@ -67,7 +71,7 @@ public static class CitadelTest
             SetInput(new Vector2(0f, Mathf.Clamp(to.magnitude * 0.35f, 0.12f, 1f)), false);
             await Frame();
         }
-        for (int i = 0; i < 15; i++) { SetInput(Vector2.zero, false); await Frame(); }
+        for (float _tEnd = Time.time + 15f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false); await Frame(); }
         return H(target - pm.SimulatedPosition).magnitude < 0.6f;
     }
 
@@ -76,8 +80,8 @@ public static class CitadelTest
     /// braking in the air to come down on the target.
     static async Task<(bool ok, Vector3 at)> Hop(Vector3 target, float timeout = 3f)
     {
-        const float g = 20f, v0 = 7.483f;
-        for (int i = 0; i < 6; i++) { SetInput(Vector2.zero, false); await Frame(); }
+        float g = pm.settings.gravity, v0 = pm.settings.JumpVelocity;   // the scene's own (tamed) jump, not the Firmament's
+        for (float _tEnd = Time.time + 6f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false); await Frame(); }
         Vector3 fwd = H(target - pm.SimulatedPosition).normalized;
         FaceFlat(fwd);
         Vector3 right = Vector3.Cross(Vector3.up, fwd);
@@ -102,9 +106,10 @@ public static class CitadelTest
             float tLeft = d2 > 0f ? Mathf.Max(0.04f, (v.y + Mathf.Sqrt(d2)) / g) : 0.04f;
             Vector3 wish = to / tLeft - H(v);
             Vector2 mv = wish.magnitude > 0.25f ? new Vector2(Vector3.Dot(wish.normalized, right), Vector3.Dot(wish.normalized, fwd)) : Vector2.zero;
+            mv *= FrameShare(wish.magnitude);   // a key held for one frame acts for that whole frame: ask only for what is needed
             SetInput(mv, false);
         }
-        for (int i = 0; i < 12; i++) { SetInput(Vector2.zero, false); await Frame(); }
+        for (float _tEnd = Time.time + 12f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false); await Frame(); }
         Vector3 p = pm.SimulatedPosition;
         bool ok = pm.IsGrounded && Mathf.Abs(p.y - target.y) < 0.3f && H(target - p).magnitude < 2.2f;
         if (ok) { await Walk(target, 2f); p = pm.SimulatedPosition; }

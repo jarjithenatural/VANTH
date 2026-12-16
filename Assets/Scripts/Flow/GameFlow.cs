@@ -144,6 +144,7 @@ namespace Vanth.Flow
             var dbg = player != null ? player.GetComponent<Parkour.DebugTools.MovementDebugHUD>() : null;
             if (dbg != null) dbg.showCrosshair = s == State.Playing;
             stateTime = 0f;
+            CapturingRunKey = false;
             CurrentPage = Page.Main;
             selected = 0;
             markerY = -1f;
@@ -219,6 +220,9 @@ namespace Vanth.Flow
             else if (CurrentPage == Page.Settings)
             {
                 list.Add(new Item { key = "settings.sensitivity", act = null });
+                list.Add(new Item { key = "settings.runkey", act = BeginRunKeyCapture });
+                list.Add(new Item { key = "settings.runmode", act = () => PlayerInputReader.SetRunMode(PlayerInputReader.CurrentRunMode == PlayerInputReader.RunMode.Hold ? PlayerInputReader.RunMode.Toggle : PlayerInputReader.RunMode.Hold) });
+                list.Add(new Item { key = "settings.doubletap", act = () => PlayerInputReader.SetDoubleTapRun(!PlayerInputReader.DoubleTapRun) });
                 list.Add(new Item { key = "settings.language", act = () => Loc.SetLanguage(Loc.IsGeorgian ? Language.English : Language.Georgian) });
                 list.Add(new Item { key = "menu.back", act = () => GoPage(Page.Main) });
             }
@@ -252,30 +256,76 @@ namespace Vanth.Flow
 
         void GoPage(Page p)
         {
+            CapturingRunKey = false;
             CurrentPage = p;
             selected = p == Page.Language ? (Loc.IsGeorgian ? 1 : 0) : 0;
             pageAlpha = 0f;
             markerY = -1f;
         }
 
+        // ------------------------------------------------------------------ run key capture (Settings)
+        /// <summary>True while the Settings page waits for the key to bind run to.</summary>
+        public bool CapturingRunKey { get; private set; }
+        int captureFrame;
+        float keyTakenUntil;
+
+        void BeginRunKeyCapture() { CapturingRunKey = true; captureFrame = Time.frameCount; keyTakenUntil = 0f; }
+
+        /// <summary>Waits for one key: binds it (keys already used in play are refused), Escape cancels.</summary>
+        void RunKeyCapture()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb == null || Time.frameCount == captureFrame) return;   // not the key press that opened the capture
+            if (kb.escapeKey.wasPressedThisFrame) { CapturingRunKey = false; return; }
+            foreach (var k in kb.allKeys)
+            {
+                if (k == null || !k.wasPressedThisFrame) continue;
+                if (PlayerInputReader.SetRunKey(k.keyCode)) { CapturingRunKey = false; if (sound) sound.Select(); }
+                else { keyTakenUntil = Time.unscaledTime + 1.6f; if (sound) sound.Tick(); }
+                return;
+            }
+#else
+            CapturingRunKey = false;
+#endif
+        }
+
+        /// <summary>How the run key reads in the menu.</summary>
+        static string RunKeyName()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var k = PlayerInputReader.RunKey;
+            if (k == Key.None) return Loc.T("settings.nokey");
+            var kb = Keyboard.current;
+            if (kb != null && (int)k - 1 < kb.allKeys.Count) { var c = kb[k]; if (c != null && !string.IsNullOrEmpty(c.displayName)) return c.displayName; }
+            return k.ToString();
+#else
+            return "Left Alt";
+#endif
+        }
+
         void MenuKeys()
         {
             if (Current == State.Menu && stateTime < 1.2f) return; // let the title arrive first
+            if (CapturingRunKey) { RunKeyCapture(); return; }      // the next key binds run (Escape cancels)
             var items = Items();
             int prev = selected;
             if (Pressed(KeyKind.Down)) selected = (selected + 1) % items.Count;
             if (Pressed(KeyKind.Up)) selected = (selected - 1 + items.Count) % items.Count;
             if (selected != prev && sound) sound.Tick();
+            string selKey = items[selected].key;
 
-            if (CurrentPage == Page.Settings && selected == 0)
+            if (CurrentPage == Page.Settings && selKey == "settings.sensitivity")
             {
                 float step = 0f;
                 if (Pressed(KeyKind.Left)) step = -0.1f;
                 if (Pressed(KeyKind.Right)) step = 0.1f;
                 if (step != 0f) { Loc.SetSensitivity(Mathf.Round((Loc.Sensitivity + step) * 10f) / 10f); if (sound) sound.Tick(); }
             }
-            if (CurrentPage == Page.Settings && selected == 1 && (Pressed(KeyKind.Left) || Pressed(KeyKind.Right)))
-                Activate(items[1]);
+            // Two-way rows flip with left / right as well as confirm.
+            if (CurrentPage == Page.Settings && (selKey == "settings.language" || selKey == "settings.runmode" || selKey == "settings.doubletap")
+                && (Pressed(KeyKind.Left) || Pressed(KeyKind.Right)))
+                Activate(items[selected]);
 
             if (Pressed(KeyKind.Confirm)) Activate(items[selected]);
             if (VanthInput.Back(true))
@@ -634,6 +684,38 @@ namespace Vanth.Flow
                     {
                         if (new Rect(cx - 6 * s, y, wEn + 12 * s, rowH).Contains(e.mousePosition)) { selected = i; Loc.SetLanguage(Language.English); if (sound) sound.Select(); e.Use(); }
                         else if (new Rect(cx + wEn + 28 * s, y, 160 * s, rowH).Contains(e.mousePosition)) { selected = i; Loc.SetLanguage(Language.Georgian); if (sound) sound.Select(); e.Use(); }
+                    }
+                }
+                if (CurrentPage == Page.Settings && key == "settings.runkey")
+                {
+                    var vs = new GUIStyle(item) { font = DisplayFontFor(Loc.Current) };
+                    string v; float va = 0.95f;
+                    if (CapturingRunKey && Time.unscaledTime < keyTakenUntil) v = Loc.T("settings.keytaken");
+                    else if (CapturingRunKey) { v = Loc.T("settings.presskey"); va = 0.55f + 0.4f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)); }
+                    else v = RunKeyName();
+                    DrawTracked(cx, y, rowH, ka ? v : Up(v), vs, (ka ? 0.05f : 0.3f) * vs.fontSize, new Color(pale.r, pale.g, pale.b, va * a));
+                }
+                if (CurrentPage == Page.Settings && (key == "settings.runmode" || key == "settings.doubletap"))
+                {
+                    // Two choices side by side, the current one bright (like the language row); click either.
+                    bool mode = key == "settings.runmode";
+                    bool firstOn = mode ? PlayerInputReader.CurrentRunMode == PlayerInputReader.RunMode.Hold : PlayerInputReader.DoubleTapRun;
+                    string o1 = Loc.T(mode ? "settings.hold" : "settings.on"), o2 = Loc.T(mode ? "settings.toggle" : "settings.off");
+                    var vs = new GUIStyle(item) { font = DisplayFontFor(Loc.Current) };
+                    float tr = (ka ? 0.05f : 0.3f) * vs.fontSize;
+                    float w1 = DrawTracked(cx, y, rowH, ka ? o1 : Up(o1), vs, tr, new Color(pale.r, pale.g, pale.b, (firstOn ? 0.95f : 0.35f) * a));
+                    float w2 = DrawTracked(cx + w1 + 34 * s, y, rowH, ka ? o2 : Up(o2), vs, tr, new Color(pale.r, pale.g, pale.b, (!firstOn ? 0.95f : 0.35f) * a));
+                    if (interactive && e.type == EventType.MouseDown && e.button == 0)
+                    {
+                        bool pick1 = new Rect(cx - 6 * s, y, w1 + 12 * s, rowH).Contains(e.mousePosition);
+                        bool pick2 = new Rect(cx + w1 + 28 * s, y, w2 + 12 * s, rowH).Contains(e.mousePosition);
+                        if (pick1 || pick2)
+                        {
+                            selected = i;
+                            if (mode) PlayerInputReader.SetRunMode(pick1 ? PlayerInputReader.RunMode.Hold : PlayerInputReader.RunMode.Toggle);
+                            else PlayerInputReader.SetDoubleTapRun(pick1);
+                            if (sound) sound.Select(); e.Use();
+                        }
                     }
                 }
 

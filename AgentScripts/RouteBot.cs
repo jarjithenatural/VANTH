@@ -23,6 +23,10 @@ public static class RouteBot
         if (jump) typeof(PlayerInputReader).GetField("jumpLatch", F).SetValue(ir, true);
     }
     static async Task Frame() { int f = Time.frameCount; while (Time.frameCount == f) await Task.Yield(); }
+    /// Air control changes speed by airAcceleration * runSpeed * wish per second, for as long as the key is held, and a
+    /// held key lasts at least one frame (2.5 ticks at 40 fps). The share of full input that makes the change wanted
+    /// (dv) within this frame, so the bot steers the same at any frame rate.
+    static float FrameShare(float dv) { var s = pm.settings; return Mathf.Clamp01(dv / (s.airAcceleration * s.runSpeed * Mathf.Max(Time.deltaTime, 1f / s.tickRate))); }
     static Vector3 H(Vector3 v) => new Vector3(v.x, 0, v.z);
 
     /// Move input (x right, y forward) for a world-space horizontal wish direction, with the body facing 'face'.
@@ -71,7 +75,7 @@ public static class RouteBot
                     cm.ResumeFrom(route.fromCheckpoint); // so the fall check measures from this route's checkpoint
                     Vector3 face = H(steps[1].point - steps[0].point);
                     pm.Teleport(steps[0].point + Vector3.up * 0.05f, Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : Vector3.forward));
-                    for (int i = 0; i < 20; i++) { SetInput(Vector2.zero, false, false); await Frame(); }
+                    for (float _tEnd = Time.time + 20f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false, false); await Frame(); }
                 }
                 first = false;
                 int respawns0 = cm.RespawnCount;
@@ -268,6 +272,6 @@ public static class RouteBot
         Vector3 d = req - hv;
         if (hv.sqrMagnitude > 0.5f) faceDir = hv.normalized;
         if (d.magnitude < 0.25f) return Vector2.zero;
-        return Local(d.normalized);
+        return Local(d.normalized) * FrameShare(d.magnitude);   // a key held for one frame acts for that whole frame: ask only for what is needed
     }
 }

@@ -39,7 +39,7 @@ public static class CitadelFixTest
     static async Task Go(Vector3 feet, Vector3 dir)
     {
         pm.Teleport(feet + Vector3.up * 0.05f, Quaternion.LookRotation(dir));
-        for (int i = 0; i < 12; i++) { SetInput(Vector2.zero); await Frame(); }
+        for (float _tEnd = Time.time + 12f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero); await Frame(); }
     }
 
     public static async Task<string> Movement()
@@ -60,11 +60,11 @@ public static class CitadelFixTest
             // Measure: top running speed on the hall floor, and a standing jump's height.
             await Go(new Vector3(0f, -40f, 300f), Vector3.forward);
             float top = 0f;
-            for (int i = 0; i < 120; i++) { SetInput(new Vector2(0f, 1f)); await Frame(); top = Mathf.Max(top, new Vector3(pm.Velocity.x, 0f, pm.Velocity.z).magnitude); }
-            for (int i = 0; i < 40; i++) { SetInput(Vector2.zero); await Frame(); }
+            for (float _tEnd = Time.time + 120f / 40f; Time.time < _tEnd;) { SetInput(new Vector2(0f, 1f)); await Frame(); top = Mathf.Max(top, new Vector3(pm.Velocity.x, 0f, pm.Velocity.z).magnitude); }
+            for (float _tEnd = Time.time + 40f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero); await Frame(); }
             float y0 = pm.SimulatedPosition.y, peak = y0;
             SetInput(Vector2.zero, true);
-            for (int i = 0; i < 80; i++) { await Frame(); SetInput(Vector2.zero); peak = Mathf.Max(peak, pm.SimulatedPosition.y); }
+            for (float _tEnd = Time.time + 80f / 40f; Time.time < _tEnd;) { await Frame(); SetInput(Vector2.zero); peak = Mathf.Max(peak, pm.SimulatedPosition.y); }
             sb.AppendLine($"measured: top speed {top:0.00} m/s, jump {peak - y0:0.00} m");
         }
         finally { SetInput(Vector2.zero); ir.enabled = true; }
@@ -79,25 +79,25 @@ public static class CitadelFixTest
         {
             // Under the stair's high end, walk north (the underside comes down to meet you).
             await Go(new Vector3(-5f, -136f, 886.5f), Vector3.forward);
-            for (int i = 0; i < 150; i++) { SetInput(new Vector2(0f, 1f)); await Frame(); }
+            for (float _tEnd = Time.time + 150f / 40f; Time.time < _tEnd;) { SetInput(new Vector2(0f, 1f)); await Frame(); }
             Vector3 a = pm.SimulatedPosition;
             sb.AppendLine($"walking north under the stair: stopped at {P(a)}  {Ok(a.z < 897f && a.y < -135.5f)}");
             // From the west side, walk east into it.
             await Go(new Vector3(-10f, -136f, 895f), Vector3.right);
-            for (int i = 0; i < 120; i++) { SetInput(new Vector2(0f, 1f)); await Frame(); }
+            for (float _tEnd = Time.time + 120f / 40f; Time.time < _tEnd;) { SetInput(new Vector2(0f, 1f)); await Frame(); }
             Vector3 b = pm.SimulatedPosition;
             sb.AppendLine($"walking east into its side: x {b.x:0.00} (stair side at -7)  {Ok(b.x < -6.5f || b.y > -135.5f)}");
             // Jump up into it from underneath.
             await Go(new Vector3(-5f, -136f, 891f), Vector3.forward);
             float peak = -999f;
             SetInput(Vector2.zero, true);
-            for (int i = 0; i < 60; i++) { await Frame(); SetInput(Vector2.zero); peak = Mathf.Max(peak, pm.SimulatedPosition.y + 1.8f); }
+            for (float _tEnd = Time.time + 60f / 40f; Time.time < _tEnd;) { await Frame(); SetInput(Vector2.zero); peak = Mathf.Max(peak, pm.SimulatedPosition.y + 1.8f); }
             var so = GameObject.Find("Bridge_Stair/Soffit").GetComponent<Collider>();
             bool headInside = so.bounds.Contains(new Vector3(-5f, peak, 891f)) && Physics.OverlapSphere(new Vector3(-5f, peak - 0.4f, 891f), 0.35f).Length > 0;
             sb.AppendLine($"jumping up under it: head reached y {peak:0.00}, back on the floor at {P(pm.SimulatedPosition)}  {Ok(pm.SimulatedPosition.y < -135.5f)}");
             // And the stair itself still climbs to the landing.
             await Go(new Vector3(-5f, -136f, 902f), Vector3.back);
-            for (int i = 0; i < 200 && pm.SimulatedPosition.z > 883.5f; i++) { SetInput(new Vector2(0f, 0.8f)); await Frame(); }
+            for (float _tEnd = Time.time + 200f / 40f; Time.time < _tEnd && pm.SimulatedPosition.z > 883.5f;) { SetInput(new Vector2(0f, 0.8f)); await Frame(); }
             Vector3 c = pm.SimulatedPosition;
             sb.AppendLine($"climbing the stair: reached {P(c)}  {Ok(c.y > -127.5f)}");
         }
@@ -132,8 +132,8 @@ public static class CitadelFixTest
             async Task<Vector3> WalkFor(Vector3 from, Vector3 dir, int frames, float input = 1f)
             {
                 await Go(from, dir);
-                for (int i = 0; i < frames; i++) { SetInput(new Vector2(0f, input)); await Frame(); }
-                for (int i = 0; i < 10; i++) { SetInput(Vector2.zero); await Frame(); }
+                for (float _tEnd = Time.time + frames / 40f; Time.time < _tEnd;) { SetInput(new Vector2(0f, input)); await Frame(); }
+                for (float _tEnd = Time.time + 10f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero); await Frame(); }
                 return pm.SimulatedPosition;
             }
             var a = await WalkFor(new Vector3(-12f, -40f, 262f), Vector3.right, 120);

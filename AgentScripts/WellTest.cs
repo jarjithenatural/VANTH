@@ -106,7 +106,7 @@ public static class WellTest
     /// crouch-jump, which lifts the feet), steering and braking in the air onto the target.
     static async Task<(bool ok, Vector3 at)> Hop(Vector3 target, bool crouchJump = false, float timeout = 3f)
     {
-        const float g = 20f, v0 = 7.483f;
+        float g = pm.settings.gravity, v0 = pm.settings.JumpVelocity;   // the scene's own (tamed) jump, not the Firmament's
         for (int i = 0; i < 6; i++) { SetInput(Vector2.zero, false); await Frame(); }
         Vector3 fwd = H(target - pm.SimulatedPosition).normalized;
         FaceFlat(fwd);
