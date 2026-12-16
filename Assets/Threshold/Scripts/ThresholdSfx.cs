@@ -27,7 +27,12 @@ namespace Vanth.Threshold
             int n = Mathf.CeilToInt(seconds * Rate);
             var data = new float[n];
             float peak = 0.0001f;
-            for (int i = 0; i < n; i++) { data[i] = f(i / (float)Rate, seconds); peak = Mathf.Max(peak, Mathf.Abs(data[i])); }
+            for (int i = 0; i < n; i++)
+            {
+                float x = f(i / (float)Rate, seconds);
+                if (float.IsNaN(x) || float.IsInfinity(x)) x = 0f;   // one bad sample silences the whole mix
+                data[i] = x; peak = Mathf.Max(peak, Mathf.Abs(x));
+            }
             float g = gain / peak;
             for (int i = 0; i < n; i++) data[i] *= g;
             if (loop)
@@ -112,7 +117,7 @@ namespace Vanth.Threshold
         public static AudioClip Growl(int v) => Make("ThrGrowl" + v, 1.6f + 0.35f * v, (t, T) =>
         {
             if (t == 0f) f1a = f1b = f2a = f2b = 0f;
-            float env = Mathf.Pow(Mathf.Sin(Mathf.Clamp01(t / T) * Mathf.PI), 0.6f) * (0.7f + 0.3f * Mathf.PerlinNoise(t * 3f, v));
+            float env = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(t / T) * Mathf.PI)), 0.6f) * (0.7f + 0.3f * Mathf.PerlinNoise(t * 3f, v));
             float pitch = 46f + 10f * v + 14f * Mathf.Sin(t * (1.7f + 0.4f * v)) + 9f * Mathf.PerlinNoise(t * 6f, 7f + v);
             float rattle = 0.65f + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * (21f + 4f * v));  // the rolling flutter of a growl
             float voice = Throat(t, pitch, 2.4f, 0.25f + 0.2f * Mathf.PerlinNoise(t * 2f, 11f + v), v);

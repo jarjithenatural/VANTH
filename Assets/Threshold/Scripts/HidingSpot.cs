@@ -9,8 +9,10 @@ namespace Vanth.Threshold
     /// <summary>
     /// A place to hide: a deep recess in the stone, the gap between two massive piers, the low space under a
     /// raised platform. It is nothing but architecture: the player walks (or crouches) into it. Being inside does
-    /// not make you safe by itself: the stalker hears you if you move or land, and it can reach into the open
-    /// part of a spot from its mouth (its arms are long). Only the deep part, kept still and silent, is out of reach.
+    /// not make you safe by itself: the stalker hears you if you move or land, it sees you if it can look in (its
+    /// sight rays are blocked only by real stone, and a sheltered place is dark, see CoverAt), and it can reach into
+    /// the open part of a spot from its mouth (its arms are long). Only the deep part, kept still and silent, is
+    /// out of reach. The marked spots are where the stalker knows to look; cover itself comes from the geometry.
     ///
     /// "Hide" (at the mouth) slips you in without a footstep: the player is eased to the deepest point instead
     /// of walking there. "Leave" eases you back out to the mouth. Crawl spaces have no hide action: crouch to go in.
@@ -77,6 +79,46 @@ namespace Vanth.Threshold
             if (noise) noise.enabled = true;
             moving = false;
         }
+
+        // ------------------------------------------------------------------ cover from the architecture itself
+        /// <summary>
+        /// What the stone around a place does for someone standing (or crouching) there, measured from the geometry
+        /// alone, so it holds anywhere in the maze and not only inside the marked spots: a roof overhead (how low),
+        /// and how many of eight directions are closed by stone within arm's reach. Sheltered = roofed and closed in
+        /// (a recess, the gap between piers under their lintel) or under a roof too low to stand (a crawl space).
+        /// A sheltered place is dark: the stalker sees into it only from close by, and slowly. It does NOT make
+        /// anyone invisible: whether stone is actually in the way is decided by the sight rays.
+        /// </summary>
+        public struct Cover
+        {
+            public bool roofed, sheltered;
+            public float roofHeight;     // above the feet (metres); +inf without a roof
+            public int closedSides;      // of 8, within shelterReach
+        }
+
+        public const float RoofProbe = 4.2f, LowRoof = 1.7f, ShelterReach = 2.2f;
+        const int ClosedForShelter = 4;
+        static readonly Vector3[] Around8 = BuildAround8();
+        static Vector3[] BuildAround8() { var d = new Vector3[8]; for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; d[i] = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)); } return d; }
+        static Vector3 cachedAt = new Vector3(float.NaN, 0f, 0f); static bool cachedCrouch; static Cover cached; static int cachedFrame = -1;
+
+        /// <summary>Cover at a place (cached while the asker stays put: re-measured after moving 15 cm or crouching).</summary>
+        public static Cover CoverAt(Vector3 feet, bool crouched)
+        {
+            if (crouched == cachedCrouch && (feet - cachedAt).sqrMagnitude < 0.0225f && cachedFrame >= 0) return cached;
+            var c = new Cover { roofHeight = float.PositiveInfinity };
+            Vector3 up0 = feet + Vector3.up * 0.3f;
+            if (Physics.Raycast(up0, Vector3.up, out var roof, RoofProbe - 0.3f, ~0, QueryTriggerInteraction.Ignore))
+            { c.roofed = true; c.roofHeight = roof.point.y - feet.y; }
+            Vector3 mid = feet + Vector3.up * (crouched ? 0.6f : 1.1f);
+            foreach (var d in Around8) if (Physics.Raycast(mid, d, ShelterReach, ~0, QueryTriggerInteraction.Ignore)) c.closedSides++;
+            c.sheltered = c.roofed && (c.closedSides >= ClosedForShelter || c.roofHeight < LowRoof);
+            cachedAt = feet; cachedCrouch = crouched; cached = c; cachedFrame = Time.frameCount;
+            return c;
+        }
+
+        /// <summary>The marked spot (if any) that contains these feet.</summary>
+        public static HidingSpot At(Vector3 feet) { foreach (var s in Spots) if (s != null && s.Contains(feet)) return s; return null; }
 
         /// <summary>Can an arm reaching in from the mouth touch someone standing at `feet`?</summary>
         public bool InReach(Vector3 feet)

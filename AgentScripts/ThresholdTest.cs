@@ -41,7 +41,7 @@ public static class ThresholdTest
     static async Task Go(Vector3 feet, Vector3 dir)
     {
         pm.Teleport(feet + Vector3.up * 0.05f, Quaternion.LookRotation(dir));
-        for (int i = 0; i < 12; i++) { SetInput(Vector2.zero); await Frame(); }
+        for (float _tEnd = Time.time + 12f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero); await Frame(); }
     }
 
     static async Task<Vector3> Walk(Vector3 dir, float seconds, bool crouch = false, bool run = false, bool jumpAtStart = false)
@@ -49,7 +49,7 @@ public static class ThresholdTest
         pm.transform.rotation = Quaternion.LookRotation(dir);
         float t = Time.time + seconds; bool j = jumpAtStart;
         while (Time.time < t) { SetInput(new Vector2(0f, 1f), j, crouch, run); j = false; await Frame(); }
-        for (int i = 0; i < 8; i++) { SetInput(Vector2.zero, false, crouch); await Frame(); }
+        for (float _tEnd = Time.time + 8f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false, crouch); await Frame(); }
         return pm.SimulatedPosition;
     }
 
@@ -170,6 +170,7 @@ public static class ThresholdTest
         try
         {
             // 1. a quiet walk 5 m from it: heard faintly -> listen -> investigate the guessed spot -> search -> back to patrol
+            st.BeginCalm(0f);   // a catch in an earlier test leaves it calm for a while (by design): start this one without it
             st.ResetTo(Cell(3, 6)); await Go(Cell(3, 6) + new Vector3(5f, 0f, 0f), Vector3.right);
             int c0 = stage.Catches;
             await Walk(Vector3.right, 0.5f);
@@ -177,7 +178,7 @@ public static class ThresholdTest
             float tl = Time.time; var seen = new HashSet<Stalker.State>();
             while (Time.time - tl < 120f && !(st.Current == Stalker.State.Patrol || st.Current == Stalker.State.Return) && stage.Catches == c0) { seen.Add(st.Current); await Frame(); }
             sb.AppendLine($"player still: after {Time.time - tl:0} s it went through {string.Join(", ", seen)}; now {st.Current}; caught {stage.Catches > c0}");
-            if (stage.Catches > c0) { await Secs(4f); ir.enabled = false; }   // let the respawn (fade, checkpoint, stalker sent away) finish
+            if (stage.Catches > c0) { await Secs(4f); ir.enabled = false; st.BeginCalm(0f); }   // let the respawn (fade, checkpoint, stalker sent away) finish
             // 1b. the same walk far away by the corridors: not heard
             st.ResetTo(Cell(3, 6)); await Go(Cell(5, 6), Vector3.right); int hh = st.Heard;
             await Walk(Vector3.right, 0.6f);
@@ -197,7 +198,7 @@ public static class ThresholdTest
             foreach (var s in HidingSpot.Spots) if (!s.interactive && graph.Z(graph.NearestCell(s.deep.position)) >= 6 && graph.Z(graph.NearestCell(s.deep.position)) <= 7) { crawl = s; break; }
             st.ResetTo(graph.StandNear(crawl.mouth.position + (crawl.mouth.position - crawl.deep.position).normalized * 12f));
             await Go(crawl.deep.position, crawl.Direction);
-            SetInput(Vector2.zero, false, true); for (int i = 0; i < 20; i++) { SetInput(Vector2.zero, false, true); await Frame(); }
+            SetInput(Vector2.zero, false, true); for (float _tEnd = Time.time + 20f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false, true); await Frame(); }
             int c1 = stage.Catches;
             Noise.Emit(crawl.mouth.position, 30f, NoiseKind.Object, false);  // something drew it here (a slab fell)
             float t3 = Time.time; bool reached = false, wasPursue = false;
@@ -249,7 +250,7 @@ public static class ThresholdTest
                 st.transform.position = stalkerAt;
                 var f = faceTo - stalkerAt; f.y = 0f; st.transform.rotation = Quaternion.LookRotation(f);
                 await Go(playerAt, Vector3.forward);
-                for (int i = 0; i < 10; i++) { SetInput(Vector2.zero, false, crouch); await Frame(); }
+                for (float _tEnd = Time.time + 10f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false, crouch); await Frame(); }
                 return st.InSight(out _);
             }
             sb.AppendLine($"standing in the open 12 m ahead of it: seen {await Check(a, b, b)}  {Ok(await Check(a, b, b))}");
@@ -295,6 +296,141 @@ public static class ThresholdTest
             sb.AppendLine($"walking toward a player standing in its way: spotted after {spottedAt:0.0} s, screamed {roared} (voice {(voice ? voice.Screams - scr0 : -1)}), caught {stage.Catches > c0} after {Time.time - t0:0.0} s  {Ok(spottedAt >= 0f && roared && stage.Catches > c0)}");
             if (stage.Catches > c0) { await Secs(4f); ir.enabled = false; }
             sb.AppendLine($"growls so far {(voice ? voice.Growls : -1)}, breathing {(voice && voice.breath ? voice.breath.isPlaying : false)}  {Ok(voice && voice.breath && voice.breath.isPlaying)}");
+        }
+        finally { SetInput(Vector2.zero); ir.enabled = true; st.enabled = true; }
+        return sb.ToString();
+    }
+
+    /// The redesigned stalker in motion and its cost. Motion: the AI runs on its own for `secs` (the player parked
+    /// far off); it samples the ankles' height above the floor at each foot plant, the steps heard, the face's shape
+    /// weights and any NaN in the pose. Cost: frame time looking at it from 3.5 m with the new body, the old body
+    /// swapped back in, and no body drawn.
+    public static async Task<string> StalkerLook(float secs = 25f)
+    {
+        Bind(); ir.enabled = false;
+        var sb = new StringBuilder();
+        var body = st.body; var smr = body.skin;
+        try
+        {
+            st.BeginCalm(0f);
+            await Go(Cell(1, 1), Vector3.forward);
+            int steps0 = body.Steps; float minAnkle = 9f, maxAnkle = -9f; int nan = 0;
+            float[] wMax = new float[smr.sharedMesh.blendShapeCount]; int faceChanges = 0; float lastW = 0f;
+            float plantMin = 9f, plantMax = -9f; int lastSteps = body.Steps; float walked = 0f; Vector3 lp = st.transform.position;
+            for (float t = Time.time + secs; Time.time < t;)
+            {
+                await Frame();
+                float floor = st.transform.position.y;
+                float aL = body.footL.position.y - floor, aR = body.footR.position.y - floor;
+                minAnkle = Mathf.Min(minAnkle, aL, aR); maxAnkle = Mathf.Max(maxAnkle, aL, aR);
+                if (body.Steps != lastSteps) { float a = Mathf.Min(aL, aR); plantMin = Mathf.Min(plantMin, a); plantMax = Mathf.Max(plantMax, a); lastSteps = body.Steps; }
+                foreach (var tr in new[] { body.head, body.handL, body.footR }) if (float.IsNaN(tr.position.x)) nan++;
+                for (int i = 0; i < wMax.Length; i++) wMax[i] = Mathf.Max(wMax[i], smr.GetBlendShapeWeight(i));
+                float w = smr.GetBlendShapeWeight(0); if (Mathf.Abs(w - lastW) > 0.5f) faceChanges++; lastW = w;
+                var p = st.transform.position; p.y = 0f; lp.y = 0f; walked += Vector3.Distance(p, lp); lp = st.transform.position;
+            }
+            sb.Append($"motion {secs:0}s: walked {walked:0.0} m, steps {body.Steps - steps0} ({(body.Steps - steps0) / Mathf.Max(walked, 0.01f):0.00}/m), ");
+            sb.Append($"ankle above floor {minAnkle:0.000}..{maxAnkle:0.000} m, at plants {plantMin:0.000}..{plantMax:0.000} m, NaN {nan}, ");
+            sb.Append("face max ["); for (int i = 0; i < wMax.Length; i++) sb.Append($"{smr.sharedMesh.GetBlendShapeName(i)} {wMax[i]:0} "); sb.Append($"] mouth-moving frames {faceChanges}, state {st.Current}\n");
+
+            // cost
+            st.enabled = false;
+            Vector3 f = st.transform.forward;
+            var cam = Camera.main;
+            pm.transform.position = st.transform.position + f * 3.5f;
+            var newMesh = smr.sharedMesh; var newMat = smr.sharedMaterial;
+            var oldMesh = UnityEditor.AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Threshold/Meshes/Thr_Stalker_Skinned.asset");
+            var oldMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Threshold/Materials/Thr_Stalker_Skin.mat");
+            async Task<string> Measure(string n)
+            {
+                var dts = new System.Collections.Generic.List<float>();
+                for (float t = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < t;) { cam.transform.rotation = Quaternion.LookRotation(body.head.position - cam.transform.position); await Task.Yield(); }
+                for (float t = Time.realtimeSinceStartup + 5f; Time.realtimeSinceStartup < t;) { cam.transform.rotation = Quaternion.LookRotation(body.head.position - cam.transform.position); await Task.Yield(); dts.Add(Time.unscaledDeltaTime); }
+                dts.Sort(); float avg = 0f; foreach (var d in dts) avg += d; avg /= dts.Count;
+                return $"{n} {avg * 1000f:0.00} ms ({1f / avg:0} fps, 1% low {1f / dts[(int)(dts.Count * 0.99f)]:0}); ";
+            }
+            sb.Append(await Measure("new"));
+            if (oldMesh) { smr.sharedMesh = oldMesh; smr.sharedMaterial = oldMat; sb.Append(await Measure("old")); smr.sharedMesh = newMesh; smr.sharedMaterial = newMat; }
+            smr.enabled = false; sb.Append(await Measure("none")); smr.enabled = true;
+            sb.Append($"\nnew mesh {newMesh.vertexCount} v {newMesh.triangles.Length / 3} t {newMesh.blendShapeCount} shapes; old {(oldMesh ? oldMesh.vertexCount : 0)} v {(oldMesh ? oldMesh.triangles.Length / 3 : 0)} t; ");
+            long tex = 0; foreach (var n in new[] { "_BaseMap", "_BumpMap", "_MetallicGlossMap" }) { var tx = newMat.GetTexture(n); if (tx) tex += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(tx); }
+            long otex = 0; foreach (var n in new[] { "_BaseMap", "_BumpMap" }) { var tx = oldMat ? oldMat.GetTexture(n) : null; if (tx) otex += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(tx); }
+            sb.Append($"textures new {tex / 1048576f:0.0} MB, old {otex / 1048576f:0.0} MB (editor figures)");
+        }
+        finally { st.enabled = true; ir.enabled = true; SetInput(Vector2.zero); }
+        return sb.ToString();
+    }
+
+    /// The stalker up close and far, still, listening and screaming, from fixed poses relative to it (AI paused, the
+    /// body keeps animating). For before/after comparisons of its look.
+    public static async Task<string> StalkerShots(string dir)
+    {
+        Bind(); ir.enabled = false;
+        var sb = new StringBuilder();
+        try
+        {
+            st.BeginCalm(0f);
+            var a = Cell(8, 5); var b = Cell(8, 4);
+            st.ResetTo(a); st.enabled = false;
+            var f0 = b - a; f0.y = 0f; st.transform.rotation = Quaternion.LookRotation(f0);
+            await Go(Cell(8, 9), Vector3.forward);                 // the player out of the way
+            await Secs(1.5f);
+            Vector3 fwd = st.transform.forward, right = st.transform.right, root = st.transform.position;
+            void Look(string n, Vector3 cam, Vector3 at, float fov)
+            {
+                var d = at - cam; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg;
+                sb.Append(Shot($"{dir}/stalker_{n}.png", cam.x, cam.y, cam.z, pitch, yaw, fov) + " ");
+            }
+            Vector3 H() => st.body.head.position + st.body.head.up * 0.15f;
+            Look("A_face", H() + fwd * 1.25f + Vector3.up * 0.02f, H(), 40f);
+            Look("B_face34", H() + fwd * 1.1f + right * 0.8f - Vector3.up * 0.1f, H(), 40f);
+            Look("C_eye_level", root + fwd * 2.6f + Vector3.up * 1.7f, H(), 62f);
+            Look("D_full", root + fwd * 7.5f + Vector3.up * 1.7f, root + Vector3.up * 1.9f, 60f);
+            st.body.Listen(right); await Secs(1.6f);
+            Look("E_listen", root + fwd * 2.6f + Vector3.up * 1.7f, H(), 62f);
+            st.body.Roar(fwd, 2f); await Secs(0.7f);
+            Look("F_scream", root + fwd * 3.2f + Vector3.up * 1.7f, H(), 62f);
+            Look("G_scream_close", H() + fwd * 1.3f, H(), 42f);
+            await Secs(2f);
+        }
+        finally { st.enabled = true; ir.enabled = true; SetInput(Vector2.zero); }
+        return sb.ToString();
+    }
+
+    /// Chase speeds: flat out while it sees you, slower (but faster than a walk) once it has lost sight.
+    public static async Task<string> Chase()
+    {
+        Bind(); ir.enabled = false;
+        var sb = new StringBuilder();
+        try
+        {
+            st.BeginCalm(0f);
+            var a = Cell(8, 5); var b = Cell(8, 4);
+            // 1: in sight, 12 m down the long axis, player standing still
+            st.ResetTo(a); await Go(b, a - b);
+            int c0 = stage.Catches; float peak = 0f, t0 = Time.time;
+            st.Debug_ForceState(Stalker.State.Pursue, b);
+            while (Time.time - t0 < 8f && stage.Catches == c0) { SetInput(Vector2.zero); peak = Mathf.Max(peak, st.Speed); await Frame(); }
+            sb.AppendLine($"in sight 12 m away: peak {peak:0.0} m/s, caught {stage.Catches > c0} after {Time.time - t0:0.0} s  {Ok(stage.Catches > c0 && peak > 10f)}");
+            if (stage.Catches > c0) { await Secs(4f); ir.enabled = false; st.BeginCalm(0f); }
+            // 2: out of sight, through stone (long way round): trailing pace only
+            var c = Cell(8, 8); int found = -1;
+            for (int i = 0; i < graph.Count && found < 0; i++) { var p = graph.Centre(i); if (Vector3.Distance(p, c) < 14f && graph.WalkDistance(p, c) > 40f) found = i; }
+            if (found >= 0)
+            {
+                st.ResetTo(c); await Go(graph.Centre(found), Vector3.forward);
+                st.Debug_ForceState(Stalker.State.Pursue, graph.Centre(found));
+                float peakHidden = 0f, peakSeen = 0f; bool seenAny = false; t0 = Time.time; c0 = stage.Catches;
+                while (Time.time - t0 < 3.5f && stage.Catches == c0)
+                {
+                    SetInput(Vector2.zero);
+                    if (st.SeesPlayer || Time.time - st.LastSeenTime < 1f) { seenAny = true; peakSeen = Mathf.Max(peakSeen, st.Speed); }
+                    else peakHidden = Mathf.Max(peakHidden, st.Speed);
+                    await Frame();
+                }
+                sb.AppendLine($"out of sight (corridor way {graph.WalkDistance(graph.Centre(found), c):0} m): peak {peakHidden:0.0} m/s (walk 10.0, run 16.1)  {Ok(peakHidden > 10.05f && peakHidden < 16f)}{(seenAny ? $"  [then saw you: {peakSeen:0.0}]" : "")}");
+            }
+            st.Debug_ForceState(Stalker.State.Return, st.transform.position);
         }
         finally { SetInput(Vector2.zero); ir.enabled = true; st.enabled = true; }
         return sb.ToString();
@@ -391,7 +527,7 @@ public static class ThresholdTest
             pm.transform.rotation = Quaternion.LookRotation(left.sqrMagnitude > 0.01f ? left : dir);
             SetInput(new Vector2(0f, 1f), jumpNow, false, run); await Frame();
         }
-        for (int i = 0; i < 40; i++) { SetInput(Vector2.zero); await Frame(); }
+        for (float _tEnd = Time.time + 40f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero); await Frame(); }
         var e = pm.SimulatedPosition; bool ok = Mathf.Abs(e.y - to.y) < 0.25f && Vector3.Distance(new Vector3(e.x, 0, e.z), new Vector3(to.x, 0, to.z)) < 1.3f;
         sb.AppendLine($"  {label}: ended {P(e)} want {P(to)}  {Ok(ok)}");
         return ok;
@@ -461,6 +597,14 @@ public static class ThresholdTest
             data.renderPostProcessing = true;
             data.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             data.volumeLayerMask = ~0; data.volumeTrigger = go.transform;
+            // the same renderer as the player camera (the Threshold has its own: air, SSAO), and its dithering
+            var srcData = src.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            if (srcData)
+            {
+                var fi = typeof(UnityEngine.Rendering.Universal.UniversalAdditionalCameraData).GetField("m_RendererIndex", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (fi != null) data.SetRenderer((int)fi.GetValue(srcData));
+                data.dithering = srcData.dithering;
+            }
             go.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(pitch, yaw, 0));
             cam.fieldOfView = fov;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);

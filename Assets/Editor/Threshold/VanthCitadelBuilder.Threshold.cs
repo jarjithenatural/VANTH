@@ -118,14 +118,16 @@ namespace Vanth.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ThresholdSave.ScenePath);
             AddToBuildAfter(ThresholdSave.ScenePath, CitadelSave.ScenePath);
-            if (bakeProbes) BakeProbes();
+            // the light and grade upgrade (VANTH/Apply Threshold Visual Upgrade) on top of the build; it bakes the probes itself
+            string look = VanthEnvironmentArt.ApplyThresholdUpgrade(false, bakeProbes);
+            look += "\n" + VanthEnvironmentArt.ApplyStalkerScream(false);   // the Scream redesign of the stalker (no-op message if its model is missing)
             EditorSceneManager.SaveScene(scene, ThresholdSave.ScenePath);
             AssetDatabase.SaveAssets();
 
             int colliders = Object.FindObjectsByType<Collider>().Length, renderers = Object.FindObjectsByType<Renderer>().Length;
             int dead = 0; for (int i = 0; i < graph.Count; i++) if (graph.Degree(i) < 2) dead++;
             string report = $"[threshold] built {ThresholdSave.ScenePath}: {renderers} renderers, {colliders} colliders, {checkpoints.Count} checkpoints, " +
-                            $"{thrSpots.Count} hiding spots, {thrSlabs.Count} loose slabs, {thrProbes.Count} probes, dead ends {dead}";
+                            $"{thrSpots.Count} hiding spots, {thrSlabs.Count} loose slabs, {thrProbes.Count} probes, dead ends {dead}\n" + look;
             if (!string.IsNullOrEmpty(previous) && previous != ThresholdSave.ScenePath) EditorSceneManager.OpenScene(previous);
             return report;
         }

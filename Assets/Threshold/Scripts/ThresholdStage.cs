@@ -34,6 +34,8 @@ namespace Vanth.Threshold
         public Bounds room;
         [Tooltip("Where the stalker may rest out of the way, per phase (cell indices).")]
         public int[] lairs = new int[4];
+        [Tooltip("After a catch the stalker is calm (does not go looking) for a random time in this range (s).")]
+        public Vector2 calmAfterCatch = new Vector2(10f, 20f);
 
         [Header("Movement (as in the Citadel: the Firmament is untouched)")]
         [Range(0.5f, 1f)] public float walkScale = 0.77f;
@@ -53,6 +55,8 @@ namespace Vanth.Threshold
         public bool InRoom { get; private set; }
         public bool Hidden { get; private set; }
         public HidingSpot HiddenIn { get; private set; }
+        /// <summary>What the stone around the player gives them right now (see HidingSpot.CoverAt).</summary>
+        public HidingSpot.Cover Cover { get; private set; }
 
         string message = ""; float messageUntil, messageAlpha;
         string objectiveKey; float objectiveUntil, objectiveAlpha;
@@ -163,6 +167,12 @@ namespace Vanth.Threshold
             stalker.minRow = p == 0 ? top - 4 : p == 1 ? top - 8 : p == 2 ? 2 : 0;
             stalker.restChance = p == 0 ? 0.1f : p == 1 ? 0.35f : p == 2 ? 0.18f : 0f;
             stalker.patrolSpeed = p >= 3 ? 2.2f : 1.7f;
+            // The hunt tightens: shorter rests, shorter pauses, longer searches, and late on it is drawn back now
+            // and then toward the last place it heard something (memory, never the player's real position).
+            stalker.restTime = p <= 0 ? new Vector2(40f, 80f) : p == 1 ? new Vector2(30f, 60f) : new Vector2(18f, 35f);
+            stalker.pauseScale = p <= 1 ? 1f : p == 2 ? 0.75f : 0.5f;
+            stalker.searchScale = p <= 0 ? 0.9f : p == 1 ? 1f : p == 2 ? 1.15f : 1.3f;
+            stalker.memoryPull = p <= 1 ? 0f : p == 2 ? 0.25f : 0.4f;
             stalker.lairCell = lairs != null && p < lairs.Length ? lairs[p] : -1;
             if (place) PlaceStalkerAway();
             else if (changed && stalker.Current == Stalker.State.Patrol) stalker.ResetTo(stalker.transform.position);
@@ -201,6 +211,10 @@ namespace Vanth.Threshold
             if (checkpoints) checkpoints.Respawn();
             yield return new WaitForSeconds(0.4f);
             PlaceStalkerAway();
+            // A short calm after being caught (it walks and listens far off, but does not go looking): the third
+            // try is not the same chase as the first. Varied, and broken at once by a sound right beside it or by
+            // being seen.
+            if (stalker && stalker.gameObject.activeSelf) stalker.BeginCalm(Random.Range(calmAfterCatch.x, calmAfterCatch.y));
             yield return new WaitForSeconds(0.6f);
             if (input) input.enabled = true;
             for (float t = 0f; t < 1.4f; t += Time.deltaTime) { caughtAlpha = 1f - t / 1.4f; yield return null; }
@@ -253,14 +267,16 @@ namespace Vanth.Threshold
                 if (air) StartCoroutine(FadeAir());
             }
 
-            // Hidden: inside a hiding spot, not moving.
-            HiddenIn = null;
-            foreach (var s in HidingSpot.Spots) if (s && s.Contains(feet)) { HiddenIn = s; break; }
-            Hidden = HiddenIn != null && player.HorizontalSpeed < 0.3f && player.IsGrounded;
+            // Hidden: still, in a sheltered place (a roof over you and stone close around, or a roof too low to
+            // stand under), measured from the stone itself. The vignette tells only what the architecture gives you;
+            // whether the stalker can see in is still up to where it stands.
+            HiddenIn = HidingSpot.At(feet);
+            Cover = HidingSpot.CoverAt(feet, player.IsCrouching);
+            Hidden = Cover.sheltered && player.HorizontalSpeed < 0.3f && player.IsGrounded;
 
             float dt = Time.unscaledDeltaTime;
             messageAlpha = Mathf.MoveTowards(messageAlpha, Time.time < messageUntil ? 1f : 0f, dt / 0.9f);
-            hiddenAlpha = Mathf.MoveTowards(hiddenAlpha, Hidden ? 1f : HiddenIn != null ? 0.5f : 0f, dt / 0.8f);
+            hiddenAlpha = Mathf.MoveTowards(hiddenAlpha, Hidden ? 1f : Cover.sheltered ? 0.5f : 0f, dt / 0.8f);
             marksAlpha = Mathf.MoveTowards(marksAlpha, Time.time < marksUntil ? 1f : 0f, dt / (Time.time < marksUntil ? 0.6f : 1.8f));
             flash = Mathf.MoveTowards(flash, 0f, dt / 2.5f);
             UpdateObjective(dt);
