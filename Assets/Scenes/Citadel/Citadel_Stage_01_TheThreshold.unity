@@ -1981,6 +1981,156 @@ AudioReverbZone:
   m_Density: 100
   m_LFReference: 250
   m_RoomLF: 0
+--- !u!1 &34815656
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 34815657}
+  - component: {fileID: 34815658}
+  m_Layer: 0
+  m_Name: Dread
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &34815657
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 34815656}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 212343467}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &34815658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 34815656}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78e5a465a33a9ab499412597ba505246, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vanth.Audio.DreadDirector
+  player: {fileID: 0}
+  ambience: {fileID: 1988470148}
+  footsteps: {fileID: 212343469}
+  soundscape: {fileID: 212343468}
+  seal:
+    id: M1
+    clips: []
+    volume: 0.85
+    pitch: {x: 0.92, y: 1.06}
+    cooldown: 720
+    maxPerSession: 3
+    minDistance: 1.2
+    maxDistance: 22
+  crack:
+    id: M2
+    clips:
+    - {fileID: 8300000, guid: 3c2c513310506ec4c83a9fef5bbc6565, type: 3}
+    - {fileID: 8300000, guid: f562f040fb026254f8d2c25891460d33, type: 3}
+    - {fileID: 8300000, guid: bc94d481657fe7247bb9d2969314d8cf, type: 3}
+    - {fileID: 8300000, guid: f8363008d7b06c944917d6f6b64b13f8, type: 3}
+    volume: 0.9
+    pitch: {x: 0.7, y: 0.9}
+    cooldown: 600
+    maxPerSession: 3
+    minDistance: 3
+    maxDistance: 70
+  grit:
+    id: M2grit
+    clips: []
+    volume: 0.35
+    pitch: {x: 0.92, y: 1.06}
+    cooldown: 0
+    maxPerSession: 999
+    minDistance: 2
+    maxDistance: 40
+  shift:
+    id: M4
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.8, y: 1}
+    cooldown: 900
+    maxPerSession: 2
+    minDistance: 3
+    maxDistance: 45
+  stone:
+    id: M5
+    clips: []
+    volume: 0.85
+    pitch: {x: 0.92, y: 1.06}
+    cooldown: 600
+    maxPerSession: 3
+    minDistance: 2
+    maxDistance: 40
+  spill:
+    id: M12
+    clips: []
+    volume: 0.75
+    pitch: {x: 0.92, y: 1.06}
+    cooldown: 720
+    maxPerSession: 3
+    minDistance: 2.5
+    maxDistance: 40
+  dropOut:
+    id: M6
+    clips:
+    - {fileID: 8300000, guid: 3c2c513310506ec4c83a9fef5bbc6565, type: 3}
+    - {fileID: 8300000, guid: f562f040fb026254f8d2c25891460d33, type: 3}
+    - {fileID: 8300000, guid: bc94d481657fe7247bb9d2969314d8cf, type: 3}
+    - {fileID: 8300000, guid: f8363008d7b06c944917d6f6b64b13f8, type: 3}
+    volume: 0.3
+    pitch: {x: 0.92, y: 1.06}
+    cooldown: 1200
+    maxPerSession: 1
+    minDistance: 1.5
+    maxDistance: 25
+  lateStep:
+    id: M9
+    clips: []
+    volume: 0.7
+    pitch: {x: 0.9, y: 0.97}
+    cooldown: 1200
+    maxPerSession: 2
+    minDistance: 1
+    maxDistance: 25
+  chargeMinutes: {x: 4, y: 6}
+  minGap: 90
+  warmup: 90
+  ambientGap: 6
+  afterInteraction: 8
+  hushChance: 0.6
+  hushResolve: {x: 0.4, y: 0.3}
+  dropOutAfterScene: 300
+  dropOutAfterEvent: 180
+  airStopEveryMinutes: {x: 15, y: 25}
+  airStopSeconds: {x: 20, y: 40}
+  hall:
+    m_Center: {x: 0, y: 40, z: 318}
+    m_Extent: {x: 120, y: 80, z: 175}
+  lateStepWalk: 6
+  lateStepChance: 0.4
+  doorRadius: 14
+  relayCentre: {x: 0, y: -120, z: 816}
+  relayRadius: 70
+  wellCentre: {x: 0, y: -110, z: 895}
+  wellRadius: 65
+  showOverlay: 0
 --- !u!1 &34871601
 GameObject:
   m_ObjectHideFlags: 0
@@ -10870,7 +11020,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 34815657}
   m_Father: {fileID: 1870477415}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &212343468
@@ -129111,6 +129262,8 @@ MonoBehaviour:
     m_Extent: {x: 200, y: 100, z: 250}
   descentTop: -16
   descentBottom: -136
+  farClips: []
+  farClipShare: 0.6
 --- !u!4 &1988470149
 Transform:
   m_ObjectHideFlags: 0

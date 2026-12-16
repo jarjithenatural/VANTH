@@ -1,4 +1,5 @@
 using UnityEngine;
+using Vanth.Audio;
 using Vanth.Flow;
 
 namespace Vanth.Citadel
@@ -35,6 +36,8 @@ namespace Vanth.Citadel
         AudioSource[] pool;
         AudioLowPassFilter[] poolFilters;
         int nextVoice;
+        float rumbleLevel;
+        float[] airLevel;
         float nextCreak, nextSettle, nextResonance, lastEvent;
         int lastCreak = -1, lastSettle = -1, lastRes = -1;
         static AudioClip rumbleClip;
@@ -49,6 +52,7 @@ namespace Vanth.Citadel
 
             int n = openings != null ? openings.Length : 0;
             air = new AudioSource[n];
+            airLevel = new float[n];
             var airClip = CitadelSfx.Air();
             for (int i = 0; i < n; i++)
             {
@@ -97,12 +101,17 @@ namespace Vanth.Citadel
             // deeper down (the descent, the relay and the well) the building presses closer
             float depth = Mathf.Clamp01(Mathf.InverseLerp(-16f, -136f, p.y)) * (p.z > 470f ? 1f : 0f);
 
-            rumble.volume = Mathf.MoveTowards(rumble.volume, rumbleVolume * inside * pause * (1f + 0.5f * depth), Time.unscaledDeltaTime * 0.1f);
+            rumbleLevel = Mathf.MoveTowards(rumbleLevel, rumbleVolume * inside * pause * (1f + 0.5f * depth), Time.unscaledDeltaTime * 0.1f);
+            rumble.volume = rumbleLevel * VanthDread.BedGain;     // the dread director may hush the building (1 = as designed)
             rumble.pitch = Mathf.Lerp(1f, 0.85f, depth);
-            foreach (var s in air)
-                if (s != null) s.volume = Mathf.MoveTowards(s.volume, airVolume * inside * pause, Time.unscaledDeltaTime * 0.1f);
+            for (int i = 0; i < air.Length; i++)
+            {
+                if (air[i] == null) continue;
+                airLevel[i] = Mathf.MoveTowards(airLevel[i], airVolume * inside * pause, Time.unscaledDeltaTime * 0.1f);
+                air[i].volume = airLevel[i] * VanthDread.BedGain * VanthDread.AirFor(i);
+            }
 
-            if (paused || inside < 0.5f) return;
+            if (paused || inside < 0.5f || VanthDread.HoldAmbient) return;
             float t = Time.time;
             if (t - lastEvent < minGap) return;
             if (t > nextResonance) { nextResonance = t + Random.Range(resonanceEvery.x, resonanceEvery.y); Distant(resonances, ref lastRes, p, resonanceVolume * (1f + 0.3f * depth), 0.28f, 0.5f, 45f, 120f, 900f); }
@@ -129,6 +138,7 @@ namespace Vanth.Citadel
             s.volume = vol * Random.Range(0.75f, 1.05f);
             s.Play();
             lastEvent = Time.time;
+            VanthDread.NoteAmbientEvent();
         }
 
         /// <summary>A slow sub-bass swell: written for VANTH, no third-party audio.</summary>
