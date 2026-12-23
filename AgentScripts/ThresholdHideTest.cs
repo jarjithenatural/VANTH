@@ -32,6 +32,8 @@ public static class ThresholdHideTest
         pm = Object.FindAnyObjectByType<PlayerMovement>(); ir = pm.GetComponent<PlayerInputReader>();
         stage = Object.FindAnyObjectByType<ThresholdStage>(); cm = Object.FindAnyObjectByType<CheckpointManager>();
         st = Object.FindAnyObjectByType<Stalker>(FindObjectsInactive.Include); graph = Object.FindAnyObjectByType<MazeGraph>();
+        ThresholdStage.SkipFirstSleep = true;
+        if (st && st.Current == Stalker.State.Dormant) st.Debug_ForceState(Stalker.State.Patrol, st.transform.position);
     }
 
     static void SetInput(Vector2 move, bool crouch = false)
@@ -434,8 +436,9 @@ public static class ThresholdHideTest
             // being seen during the calm: it comes
             { int pc = graph.Index(8, 8); await Place(graph.Centre(pc), Vector3.forward, false); Vector3 sp = graph.Centre(pc); bool found = false; foreach (var q in StandPoints(graph.Centre(pc), 12f)) if ((q - graph.Centre(pc)).magnitude >= 6f && Visible(q + Vector3.up * EyeHeight(), graph.Centre(pc), false) == 3) { sp = q; found = true; break; } st.BeginCalm(15f); st.ResetTo(sp); sb.Append($"[stalker {Vector3.Distance(sp, graph.Centre(pc)):0.0} m from the player, clear view {found}] "); }
             var toP = pm.SimulatedPosition - st.transform.position; toP.y = 0f; st.transform.rotation = Quaternion.LookRotation(toP);
-            int sg0 = st.Sightings; t0 = Time.time; while (Time.time - t0 < 5f && st.Sightings == sg0) { SetInput(Vector2.zero); await Frame(); }
-            sb.AppendLine($"standing in its sight during the calm: spotted {st.Sightings > sg0} after {Time.time - t0:0.0} s  {Ok(st.Sightings > sg0)}");
+            int sg0 = st.Sightings; t0 = Time.time; float awMax = 0f; string trace = ""; int hc0 = st.History.Count; while (Time.time - t0 < 5f && st.Sightings == sg0) { SetInput(Vector2.zero); await Frame(); awMax = Mathf.Max(awMax, st.Awareness); if (Time.frameCount % 40 == 0) trace += $" [{Time.time - t0:0.0}s {st.Current} {st.SightWhy} d{Vector3.Distance(st.transform.position, pm.SimulatedPosition):0.0} aw{st.Awareness:0.00}]"; }
+            sb.Append($"(aw max {awMax:0.00}, states {string.Join(">", st.History.GetRange(hc0, st.History.Count - hc0))}{trace}) ");
+            sb.AppendLine($"standing in its sight during the calm: spotted {st.Sightings > sg0} after {Time.time - t0:0.0} s (sight: {st.SightWhy} {st.SightBlocker}, state {st.Current}, awareness {st.Awareness:0.00})  {Ok(st.Sightings > sg0)}");
             int c1 = stage.Catches; t0 = Time.time; while (Time.time - t0 < 8f && stage.Catches == c1) { SetInput(Vector2.zero); await Frame(); }
             if (stage.Catches > c1) { await Secs(3.5f); ir.enabled = false; }
         }

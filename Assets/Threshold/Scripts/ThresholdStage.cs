@@ -24,6 +24,10 @@ namespace Vanth.Threshold
         public Interactor interactor;
         public MazeGraph graph;
         public Stalker stalker;
+        [Tooltip("First visit only: the stalker sleeps (folded on the floor) for up to this many seconds, or until something wakes it. 0 = never.")]
+        public float firstVisitDormant = 90f;
+        /// <summary>Tests set this so a fresh save does not start with the creature asleep.</summary>
+        public static bool SkipFirstSleep;
 
         [Header("Pieces")]
         public ThresholdFragment[] fragments = new ThresholdFragment[ThresholdSave.FragmentCount];
@@ -103,7 +107,12 @@ namespace Vanth.Threshold
             yield return null;
             ApplyPhase(true);
             Ambience();
-            if (!ThresholdSave.Has(ThresholdSave.Flag.MessageShown)) StartCoroutine(Warning());
+            if (!ThresholdSave.Has(ThresholdSave.Flag.MessageShown))
+            {
+                StartCoroutine(Warning());
+                // the first time in, it is asleep somewhere ahead: it wakes to a noise, a glimpse, or after a while
+                if (stalker && stalker.isActiveAndEnabled && firstVisitDormant > 0f && !SkipFirstSleep) stalker.BeginDormant(firstVisitDormant);
+            }
         }
 
         void Restore()

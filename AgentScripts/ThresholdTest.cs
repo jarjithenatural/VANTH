@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -26,6 +27,8 @@ public static class ThresholdTest
         pm = Object.FindAnyObjectByType<PlayerMovement>(); ir = pm.GetComponent<PlayerInputReader>();
         stage = Object.FindAnyObjectByType<ThresholdStage>(); cm = Object.FindAnyObjectByType<CheckpointManager>();
         st = Object.FindAnyObjectByType<Stalker>(FindObjectsInactive.Include); graph = Object.FindAnyObjectByType<MazeGraph>();
+        ThresholdStage.SkipFirstSleep = true;
+        if (st && st.Current == Stalker.State.Dormant) st.Debug_ForceState(Stalker.State.Patrol, st.transform.position);
     }
 
     static void SetInput(Vector2 move, bool jump = false, bool crouch = false, bool run = false)
@@ -235,6 +238,42 @@ public static class ThresholdTest
     // ------------------------------------------------------------------ sight
     /// What it sees: a player in the open ahead of it; not one behind it, behind stone or deep in a hiding place.
     /// Live: it walks toward a player standing in its way, stops, screams, runs at them and catches them.
+    public static async Task<string> SightSurvey()
+    {
+        Bind();
+        
+        var sb = new StringBuilder();
+        st.enabled = false;
+        var why = new System.Collections.Generic.Dictionary<string, int>();
+        var blockers = new System.Collections.Generic.Dictionary<string, int>();
+        int[] seenAt = new int[4], tried = new int[4]; float[] dists = { 4f, 7f, 10f, 14f };
+        int n = 0;
+        for (int i = 0; i < graph.Count && n < 60; i += 7)
+        {
+            foreach (int j in graph.Neighbours(i).ToArray())
+            {
+                Vector3 a = graph.Centre(i), b = graph.Centre(j); Vector3 dir = (b - a); dir.y = 0f; dir.Normalize();
+                for (int k = 0; k < dists.Length; k++)
+                {
+                    Vector3 p = a + dir * dists[k];
+                    if (Physics.CheckSphere(p + Vector3.up * 1f, 0.3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    st.transform.SetPositionAndRotation(a, Quaternion.LookRotation(dir));
+                    await Go(p, -dir);
+                    for (int f = 0; f < 6; f++) await Frame();
+                    bool s = st.InSight(out _);
+                    tried[k]++; if (s) seenAt[k]++;
+                    else { why.TryGetValue(st.SightWhy, out int c); why[st.SightWhy] = c + 1; if (st.SightWhy == "blocked") { blockers.TryGetValue(st.SightBlocker, out int c2); blockers[st.SightBlocker] = c2 + 1; } }
+                }
+                n++; break;
+            }
+        }
+        for (int k = 0; k < dists.Length; k++) sb.AppendLine($"{dists[k]} m: seen {seenAt[k]}/{tried[k]}");
+        foreach (var kv in why) sb.AppendLine($"  missed because {kv.Key}: {kv.Value}");
+        foreach (var kv in blockers) sb.AppendLine($"    blocked by {kv.Key}: {kv.Value}");
+        st.enabled = true;
+        return sb.ToString();
+    }
+
     public static async Task<string> Vision()
     {
         Bind(); ir.enabled = false;
@@ -242,18 +281,23 @@ public static class ThresholdTest
         var voice = st.GetComponent<StalkerVoice>();
         try
         {
-            st.enabled = false;
             var a = Cell(8, 5); var b = Cell(8, 4);
+            { var fa = b - a; fa.y = 0f; st.transform.rotation = Quaternion.LookRotation(fa); }
+            st.ResetTo(a); await Secs(2f);   // off any wall or perch it was on (the eyes are where the body is), and settled
+            st.enabled = false;
             sb.AppendLine($"long axis cells 12 m apart, {graph.WalkDistance(a, b):0} m by the corridors");
             async Task<bool> Check(Vector3 stalkerAt, Vector3 faceTo, Vector3 playerAt, bool crouch = false)
             {
                 st.transform.position = stalkerAt;
                 var f = faceTo - stalkerAt; f.y = 0f; st.transform.rotation = Quaternion.LookRotation(f);
+                st.body.Listen(f);   // its head looks the way it faces (not still sweeping from a look-around)
                 await Go(playerAt, Vector3.forward);
                 for (float _tEnd = Time.time + 10f / 40f; Time.time < _tEnd;) { SetInput(Vector2.zero, false, crouch); await Frame(); }
                 return st.InSight(out _);
             }
-            sb.AppendLine($"standing in the open 12 m ahead of it: seen {await Check(a, b, b)}  {Ok(await Check(a, b, b))}");
+            var near10 = graph.StandNear(Vector3.Lerp(a, b, 10f / 12f));   // inside its (short) sight range of 12 m
+            bool seen10 = await Check(a, b, near10);
+            sb.AppendLine($"standing in the open 10 m ahead of it: seen {seen10} ({st.SightWhy})  {Ok(seen10)}");
             bool behind = await Check(a, a + (a - b), b);
             sb.AppendLine($"12 m behind it: seen {behind}  {Ok(!behind)}");
             var far = Cell(8, 5) + (Cell(8, 4) - Cell(8, 5)) * 2.4f;
@@ -381,7 +425,7 @@ public static class ThresholdTest
                 var d = at - cam; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg;
                 sb.Append(Shot($"{dir}/stalker_{n}.png", cam.x, cam.y, cam.z, pitch, yaw, fov) + " ");
             }
-            Vector3 H() => st.body.head.position + st.body.head.up * 0.15f;
+            Vector3 H() { var hb = st.body.headBone ? st.body.headBone : st.body.head; return hb.position + hb.up * 0.15f; }   // the head you see
             Look("A_face", H() + fwd * 1.25f + Vector3.up * 0.02f, H(), 40f);
             Look("B_face34", H() + fwd * 1.1f + right * 0.8f - Vector3.up * 0.1f, H(), 40f);
             Look("C_eye_level", root + fwd * 2.6f + Vector3.up * 1.7f, H(), 62f);

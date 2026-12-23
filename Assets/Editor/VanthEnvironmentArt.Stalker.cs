@@ -18,6 +18,22 @@ namespace Vanth.EditorTools
         const string StalkerTex = "Assets/Threshold/Textures/Stalker";
         const string StalkerScreamMat = "Assets/Threshold/Materials/Thr_Stalker_Scream.mat";
 
+        /// <summary>Which redesign is being applied (the Scream pass, or the pale one of 2026-12-20): model, textures, material, mesh.</summary>
+        class StalkerLook { public string model, texDir, texPrefix, mat, matName, mesh; }
+        static readonly StalkerLook ScreamLook = new StalkerLook { model = StalkerScreamModel, texDir = StalkerTex, texPrefix = "Thr4K_Stalker_", mat = StalkerScreamMat, matName = "Thr_Stalker_Scream", mesh = "Thr_Stalker_Scream_Skinned" };
+        static readonly StalkerLook PaleLook = new StalkerLook { model = "Assets/Art/Models/Threshold/VT_Stalker_Pale.fbx", texDir = "Assets/Threshold/Textures/StalkerPale", texPrefix = "Thr4K_StalkerPale_", mat = "Assets/Threshold/Materials/Thr_Stalker_Pale.mat", matName = "Thr_Stalker_Pale", mesh = "Thr_Stalker_Pale_Skinned" };
+        static StalkerLook look = ScreamLook;
+
+        [MenuItem("VANTH/Apply Stalker Pale Redesign")]
+        static void ApplyStalkerPaleMenu() => Debug.Log(ApplyStalkerPale(true));
+
+        /// <summary>The pale stalker (ArtSource/Blender/Threshold/vanth_stalker_pale.py), applied exactly as the Scream pass is; the Scream model and material stay in the project.</summary>
+        public static string ApplyStalkerPale(bool save)
+        {
+            look = PaleLook;
+            try { return ApplyStalkerScream(save); } finally { look = ScreamLook; }
+        }
+
         [MenuItem("VANTH/Apply Stalker Scream Redesign")]
         static void ApplyStalkerScreamMenu() => Debug.Log(ApplyStalkerScream(true));
 
@@ -27,8 +43,8 @@ namespace Vanth.EditorTools
             if (!scene.path.EndsWith("Citadel_Stage_02.unity")) return "open Citadel_Stage_02 first";
             var body = Object.FindAnyObjectByType<Vanth.Threshold.StalkerBody>(FindObjectsInactive.Include);
             if (body == null) return "no stalker in the scene";
-            if (!PrepareStalkerModel()) return "model missing: " + StalkerScreamModel;
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(StalkerScreamModel);
+            if (!PrepareStalkerModel()) return "model missing: " + look.model;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(look.model);
             var src = model.GetComponentInChildren<SkinnedMeshRenderer>();
 
             // joints at the new model's joint positions, rest rotation zero (what StalkerBody poses)
@@ -59,7 +75,14 @@ namespace Vanth.EditorTools
                 bones[i] = joints[src.bones[i].name];
                 binds[i] = bones[i].worldToLocalMatrix * smr.transform.localToWorldMatrix;
             }
-            smr.sharedMesh = ThresholdMeshes.Rebound(src.sharedMesh, "Thr_Stalker_Scream_Skinned", binds);
+            smr.sharedMesh = null;
+            var skinMesh = ThresholdMeshes.Rebound(src.sharedMesh, look.mesh, binds);
+            // rewritten in place with another vertex count, its old GPU data stays and it is not drawn: load it again
+            string skinPath = AssetDatabase.GetAssetPath(skinMesh);
+            AssetDatabase.SaveAssetIfDirty(skinMesh);
+            Resources.UnloadAsset(skinMesh);
+            AssetDatabase.ImportAsset(skinPath, ImportAssetOptions.ForceUpdate);
+            smr.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(skinPath);
             smr.bones = bones;
             smr.rootBone = joints["Hips"];
             smr.quality = SkinQuality.Bone4;
@@ -108,7 +131,7 @@ namespace Vanth.EditorTools
         /// animation, no materials (the builder's material is used).</summary>
         static bool PrepareStalkerModel()
         {
-            var imp = AssetImporter.GetAtPath(StalkerScreamModel) as ModelImporter;
+            var imp = AssetImporter.GetAtPath(look.model) as ModelImporter;
             if (imp == null) return false;
             if (!imp.importBlendShapes || imp.importNormals != ModelImporterNormals.Calculate || imp.importAnimation || imp.materialImportMode != ModelImporterMaterialImportMode.None)
             {
@@ -125,7 +148,7 @@ namespace Vanth.EditorTools
 
         static Texture2D StalkerTexture(string file, TextureImporterType type, bool srgb, int size)
         {
-            string path = $"{StalkerTex}/{file}";
+            string path = $"{look.texDir}/{look.texPrefix}{file}";
             var imp = AssetImporter.GetAtPath(path) as TextureImporter;
             if (imp == null) return null;
             if (imp.textureType != type || imp.sRGBTexture != srgb || imp.maxTextureSize != size || !imp.streamingMipmaps || imp.textureCompression != TextureImporterCompression.CompressedHQ)
@@ -142,15 +165,15 @@ namespace Vanth.EditorTools
         /// normal, a 2K mask (R metal 0, G AO, A smoothness: wet in the mouth and eyes, drier skin).</summary>
         static Material StalkerMaterial()
         {
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(StalkerScreamMat);
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(look.mat);
             if (mat == null)
             {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Thr_Stalker_Scream" };
-                AssetDatabase.CreateAsset(mat, StalkerScreamMat);
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = look.matName };
+                AssetDatabase.CreateAsset(mat, look.mat);
             }
-            var col = StalkerTexture("Thr4K_Stalker_Color.png", TextureImporterType.Default, true, 4096);
-            var nrm = StalkerTexture("Thr4K_Stalker_Normal.png", TextureImporterType.NormalMap, false, 4096);
-            var msk = StalkerTexture("Thr4K_Stalker_Mask.png", TextureImporterType.Default, false, 2048);
+            var col = StalkerTexture("Color.png", TextureImporterType.Default, true, 4096);
+            var nrm = StalkerTexture("Normal.png", TextureImporterType.NormalMap, false, 4096);
+            var msk = StalkerTexture("Mask.png", TextureImporterType.Default, false, 2048);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetTexture("_BaseMap", col); mat.SetTextureScale("_BaseMap", Vector2.one);
             mat.SetTexture("_BumpMap", nrm); mat.SetFloat("_BumpScale", 1f); mat.EnableKeyword("_NORMALMAP");

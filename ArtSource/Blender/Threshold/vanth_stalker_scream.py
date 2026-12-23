@@ -47,9 +47,10 @@ MOUTH = [  # cutters: (centre, half axes x/y/z, rotation about Y in degrees)
     ((0.0, -0.285, 3.13), (0.014, 0.03, 0.055), 0.0),        # and further, out of sight (inside the jaw)
     ((0.001, -0.33, 3.145), (0.017, 0.05, 0.03), -8.0),      # the slot widens a little at its foot
 ]
-SOCKETS = [((0.04, -0.338, 3.318), (0.021, 0.06, 0.05), 14.0),     # creature's left (Blender +X): larger, lower
+# (the left one sits no further out than this: beyond it the wall to the temple gets paper-thin and shows through)
+SOCKETS = [((0.0355, -0.338, 3.318), (0.0195, 0.06, 0.05), 12.0),   # creature's left (Blender +X): larger, lower
            ((-0.037, -0.34, 3.33), (0.019, 0.06, 0.045), -10.0)]
-EYES = [((0.041, -0.292, 3.31), 0.006), ((-0.037, -0.294, 3.325), 0.0055)]
+EYES = [((0.0365, -0.292, 3.31), 0.006), ((-0.037, -0.294, 3.325), 0.0055)]
 
 
 def body(coll):
@@ -216,15 +217,16 @@ def add_eyes(coll, ob):
         p.use_smooth = True
 
 
-def region(co):
-    """0 skin, 1 inside the mouth or a socket (by depth), 2 an eye."""
+def region(co, n):
+    """0 skin, 1 inside the mouth or a socket (by depth), 2 an eye. `n` is the normal: the inside of a hole faces its
+    middle, so the skin on the other side of a thin wall stays skin."""
     for c, r in EYES:
         if (Vector(co) - Vector(c)).length < r * 1.5:
             return 2.0
     best = 0.0
     for c, rr, rot in MOUTH + SOCKETS:
         q = inside(co, c, rr, rot, 1.06)
-        if q <= 1.0:
+        if q <= 1.0 and (Vector(c) - Vector(co)).dot(n) > 0.0:
             # deeper inside = darker: how far back from the front of the face it sits
             depth = max(0.0, min(1.0, (co[1] - (c[1] - rr[1] * 0.6)) / (rr[1] * 1.2)))
             best = max(best, 0.55 + 0.45 * depth)
@@ -236,6 +238,8 @@ def shape_keys(ob):
     pull in and deepen), Tension (the cheeks suck in, the brow draws together)."""
     ob.shape_key_add(name="Basis", from_mix=False)
     keys = {k: ob.shape_key_add(name=k, from_mix=False) for k in ("MouthOpen", "MouthWarp", "Sockets", "Tension")}
+    for k in keys.values():
+        k.value = 0.0   # new keys start at 1: the textures would be baked on the open, warped face
     mc = Vector(MOUTH[0][0])
     sock = [Vector(s[0]) for s in SOCKETS]
     for v in ob.data.vertices:
@@ -244,11 +248,13 @@ def shape_keys(ob):
             continue
         dm = (p - mc).length
         front = max(0.0, min(1.0, (-0.24 - p.y) / 0.06))
-        # MouthOpen: below the slot's middle everything drops, most at the chin; the rim above lifts a little
-        below = max(0.0, min(1.0, (mc.z + 0.02 - p.z) / 0.12)) * max(0.0, 1.0 - dm / 0.2) * front
+        # MouthOpen: the jaw drops whole (the chin as far as the slot's foot, so the slot really gets longer), the rim
+        # above lifts a little, and the slot widens into an oval
+        below = max(0.0, min(1.0, (mc.z + 0.03 - p.z) / 0.11))
+        below = below * below * (3.0 - 2.0 * below) * front
         above = max(0.0, 1.0 - dm / 0.06) * (1.0 if p.z > mc.z else 0.0) * front
         side = max(0.0, 1.0 - dm / 0.09) * front
-        keys["MouthOpen"].data[v.index].co = p + Vector((-p.x * 0.18 * side, 0.0, -0.05 * below + 0.007 * above))
+        keys["MouthOpen"].data[v.index].co = p + Vector((p.x * 0.55 * side, 0.0, -0.075 * below + 0.012 * above))
         # MouthWarp: the slot's creature-left side drags down, the right lifts; the jaw slews
         w = max(0.0, 1.0 - dm / 0.12) * front
         keys["MouthWarp"].data[v.index].co = p + Vector((0.006 * w, 0.0, -0.014 * w * (p.x / 0.03 if abs(p.x) < 0.03 else math.copysign(1, p.x))))
@@ -386,7 +392,7 @@ def bake(kind, img, ob, high=None, **kw):
                 n.image = img
                 mt.node_tree.nodes.active = n
     sc.render.bake.use_selected_to_active = high is not None
-    sc.render.bake.cage_extrusion = 0.012
+    sc.render.bake.cage_extrusion = 0.005   # less than the thinnest wall, or a hole's inside bakes the skin behind it
     sc.render.bake.max_ray_distance = 0.03
     sc.render.bake.margin = 12
     bpy.ops.object.bake(type=kind, **kw)
@@ -429,7 +435,7 @@ def textures(game, high):
     # region attribute on the game mesh (painted into colour and roughness)
     attr = game.data.color_attributes.new("Region", "FLOAT_COLOR", "POINT")
     for v in game.data.vertices:
-        r = region(v.co)
+        r = region(v.co, v.normal)
         attr.data[v.index].color = (min(r, 1.0) if r < 2 else 0.0, 1.0 if r >= 2 else 0.0, 0.0, 1.0)
 
     nimg = new("Stalker_Normal")
@@ -548,7 +554,7 @@ def preview(coll, sculpt, game):
     for o in (sculpt, game):
         at = o.data.color_attributes.new("Region", "FLOAT_COLOR", "POINT")
         for v in o.data.vertices:
-            r = region(v.co)
+            r = region(v.co, v.normal)
             at.data[v.index].color = ((0.006, 0.003, 0.002, 1) if 0 < r < 2 else (0.13, 0.13, 0.12, 1) if r >= 2 else (0.05, 0.047, 0.043, 1))
     an = nt.nodes.new("ShaderNodeAttribute")
     an.attribute_name = "Region"
