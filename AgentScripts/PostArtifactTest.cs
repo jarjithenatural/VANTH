@@ -74,6 +74,7 @@ public static class PostArtifactTest
     {
         bool there = await WaitScene(PostArtifactSave.SceneName, 20f);
         await Secs(0.5f);
+        for (int i = 0; i < 300 && there && PostArtifactStage.Instance.Station == null; i++) await Frame(); await Secs(0.5f);
         return $"sent on to the chase {there}, at {(there ? P(pm.SimulatedPosition) : "-")}, checkpoint {PostArtifactSave.Checkpoint}, over {PostArtifactSave.Has(PostArtifactSave.Flag.ChaseOver)}  {Ok(there)}";
     }
 
@@ -107,12 +108,20 @@ public static class PostArtifactTest
         In(Vector2.zero); ir.enabled = true; return sb + $"caught {s.Catches}";
     }
 
+    /// Which air, grade, renderer and light the player is in now.
+    static string Air()
+    {
+        var s = PostArtifactStage.Instance; var cam = Camera.main; var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam); int r = (int)typeof(UnityEngine.Rendering.Universal.UniversalAdditionalCameraData).GetField("m_RendererIndex", F).GetValue(data);
+        bool inside = Mathf.Approximately(s.Station.volume.weight, 1f) && s.chaseVolume.weight == 0f && r == 4 && Mathf.Approximately(RenderSettings.fogDensity, s.Station.fogDensity) && RenderSettings.ambientSkyColor.maxColorComponent < 0.001f, outside = s.Station.volume.weight == 0f && s.chaseVolume.weight == 1f && r == 3 && RenderSettings.fogDensity > 0.0104f;
+        return $"air of the {(inside ? "station" : outside ? "chase" : "NEITHER")}: fog {RenderSettings.fogDensity:0.0000}, renderer {r}, lightmaps {LightmapSettings.lightmaps.Length} {LightmapSettings.lightmapsMode}, probes {(LightmapSettings.lightProbes ? LightmapSettings.lightProbes.count : 0)}, cameras {Camera.allCamerasCount}, listeners {Object.FindObjectsByType<AudioListener>().Length}, players {Object.FindObjectsByType<PlayerMovement>().Length}, preview off {!s.Station.preview.activeInHierarchy}, route on {s.chaseRoute.gameObject.activeSelf}  {Ok((s.Chasing ? outside : inside) && Camera.allCamerasCount == 1 && Object.FindObjectsByType<PlayerMovement>().Length == 1 && !s.Station.preview.activeInHierarchy)}";
+    }
+
     /// A clean start inside one Play session: reload the chase with the given saved checkpoint.
     static async Task Fresh(int cp = 0)
     {
         PostArtifactSave.Clear(); if (cp > 0) PostArtifactSave.SetCheckpoint(cp);
         var old = PostArtifactStage.Instance; SceneManager.LoadScene(PostArtifactSave.SceneName);
-        while (PostArtifactStage.Instance == null || PostArtifactStage.Instance == old || Time.timeSinceLevelLoad < 0.15f) await Frame();
+        while (PostArtifactStage.Instance == null || PostArtifactStage.Instance == old || PostArtifactStage.Instance.Station == null || Time.timeSinceLevelLoad < 0.15f) await Frame();
         await Frame(); await Frame(); Bind();
     }
 
@@ -130,11 +139,13 @@ public static class PostArtifactTest
             await Fresh(cp); s = PostArtifactStage.Instance; await Frame(); await Frame();
             sb.AppendLine($"continue from checkpoint {cp}: at {P(pm.SimulatedPosition)}, chasing {s.Chasing}, gap {s.Gap:0.0}  {Ok(s.Chasing && Vector3.Distance(pm.SimulatedPosition, at[cp - 1]) < 2f && s.Gap > 12f)}");
         }
-        foreach (int cp in new[] { 5, 6 })   // 5: a save from the first block version, now on the wrong side of the shut door
+        foreach (int cp in new[] { 5, 6, 7 })   // 5: a save from the first block version, now on the wrong side of the shut door
         {
             PostArtifactSave.Clear(); PostArtifactSave.Add(PostArtifactSave.Flag.ChaseOver); PostArtifactSave.SetCheckpoint(cp);
-            SceneManager.LoadScene(PostArtifactSave.SceneName); await Frame(); await Secs(0.5f); s = PostArtifactStage.Instance; Bind();
-            sb.AppendLine($"continue after the chase (saved {cp}): at {P(pm.SimulatedPosition)}, door shut {s.memoryDoor.Shut}, no chase {!s.Chasing}  {Ok(!s.Chasing && s.memoryDoor.Shut && pm.SimulatedPosition.z > 274f)}");
+            SceneManager.LoadScene(PostArtifactSave.SceneName); await Frame(); await Frame(); while (PostArtifactStage.Instance == null || PostArtifactStage.Instance.Station == null) await Frame(); await Secs(0.8f); s = PostArtifactStage.Instance; Bind();
+            Vector3 home = cp == 7 ? new Vector3(78f, 0f, 287.5f) : new Vector3(58f, 0f, 274.9f);
+            sb.AppendLine($"continue after the chase (saved {cp}): at {P(pm.SimulatedPosition)}, door shut {s.memoryDoor && s.memoryDoor.Shut}, no chase {!s.Chasing}, falls {s.checkpoints.RespawnCount}  {Ok(!s.Chasing && s.memoryDoor.Shut && s.checkpoints.RespawnCount == 0 && pm.IsGrounded && Vector3.Distance(pm.SimulatedPosition, home) < 0.3f)}");
+            sb.AppendLine("    " + Air());
         }
         return sb.ToString();
     }
@@ -203,23 +214,23 @@ public static class PostArtifactTest
             sb.AppendLine($"\nlunge {lunge} at {lungeAt:0} m, wall runs {s.Chaser.WallRuns - wall0}, closest in space {near:0.0} m, top speed {top:0.0}  {Ok(lunge && s.Chaser.WallRuns > wall0 && near < 4.5f)}");
             sb.AppendLine($"\n{(run ? "sprint" : "normal pace")}: {Time.time - t0:0.0} s, gap {min:0.0} (at {minAt:0} m) .. {max:0.0} m, caught {s.Catches}, falls {s.checkpoints.RespawnCount - s.Catches}, at {P(pm.SimulatedPosition)}  {Ok(!s.Chasing && s.Catches == 0 && s.checkpoints.RespawnCount == 0)}");
             if (!facility) return sb.ToString();
-            await Secs(5.5f);
+            sb.AppendLine("as the door falls: " + s.Station.volume.weight.ToString("0.00")); await Secs(5.5f); sb.AppendLine(Air());
+            sb.AppendLine($"route switched off {!s.chaseRoute.gameObject.activeSelf}  {Ok(!s.chaseRoute.gameObject.activeSelf)}");
             sb.AppendLine($"door shut {s.memoryDoor.Shut}, saved over {s.Over}, chaser gone {!s.Chaser.gameObject.activeSelf}  {Ok(s.memoryDoor.Shut && s.Over && !s.Chaser.gameObject.activeSelf)}");
             pm.Teleport(new Vector3(58f, 0.05f, 273f), Quaternion.Euler(0f, 180f, 0f));
             float t = Time.time; while (Time.time - t < 1f) { In(Vector2.up); await Frame(); } In(Vector2.zero);
             sb.AppendLine($"cannot go back: stopped at z {pm.SimulatedPosition.z:0.0}  {Ok(pm.SimulatedPosition.z > 270f)}");
             foreach (var d in s.doors)
             {
-                pm.Teleport(new Vector3(d.transform.position.x + 0.3f, 0.05f, 293.2f), Quaternion.identity);
-                await Secs(0.25f);
-                var cam = Camera.main.transform; cam.LookAt(d.FocusPoint); await Frame(); cam.LookAt(d.FocusPoint); await Frame();
-                d.Interact(); await Secs(d.accessible ? 1.7f : 0.2f);
-                pm.Teleport(new Vector3(d.transform.position.x, 0.05f, 292.5f), Quaternion.identity);
+                Vector3 f = -d.transform.forward, front = d.transform.position + f * 1.3f + Vector3.up * 0.05f; var look = Quaternion.LookRotation(-f);
+                pm.Teleport(front, look); await Secs(0.3f); bool offered = s.interactor.Focus == d;
+                d.Interact(); await Secs(d.accessible ? 1.9f : 0.2f); pm.Teleport(front + d.transform.right * 0.1f, look);
                 t = Time.time; while (Time.time - t < 0.9f) { In(Vector2.up); await Frame(); } In(Vector2.zero);
-                bool inside = pm.SimulatedPosition.z > 295.5f;
+                bool inside = Vector3.Dot(pm.SimulatedPosition - d.transform.position, f) < -1f; if (!offered) sb.Append("NOT OFFERED ");
                 sb.AppendLine($"door {d.number}: opened {d.IsOpen}, walked in {inside}  {Ok(inside == (d.number == 380))}");
             }
-            sb.AppendLine($"room 380 saved after entering {PostArtifactSave.Has(PostArtifactSave.Flag.InRoom380)}");
+            In(Vector2.zero); await Secs(0.2f); if (s.doors.Length > 0) { pm.Teleport(new Vector3(80f, 0.05f, 287.5f), Quaternion.identity); await Secs(0.2f); }
+            sb.AppendLine($"room 380 saved after entering {PostArtifactSave.Has(PostArtifactSave.Flag.InRoom380)}, checkpoint {PostArtifactSave.Checkpoint}  {Ok(PostArtifactSave.Has(PostArtifactSave.Flag.InRoom380) && PostArtifactSave.Checkpoint == 7)}");
         }
         finally { In(Vector2.zero); ir.enabled = true; }
         return sb.ToString();

@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using Parkour.Player;
 using Vanth.Checkpoints;
 using Vanth.Citadel;
@@ -11,6 +13,8 @@ namespace Vanth.PostArtifact
     /// <summary>
     /// CITADEL, STAGE III: the scripted pursuit, the mechanical door, the Memory Section with its five numbered doors.
     /// Holds the scene together: the chaser on its line, being caught, checkpoints, the end of the chase, the HUD.
+    /// The Memory Station itself is a scene of its own (StationRoot). It is loaded beside this one at the start, so that rebuilding
+    /// the chase can never touch its art or its baked light; its doors and rooms are handed over here when it has arrived.
     /// </summary>
     [DefaultExecutionOrder(-30)]   // after the checkpoint manager (-40): a respawn is seen the frame it happens
     public class PostArtifactStage : MonoBehaviour
@@ -45,12 +49,20 @@ namespace Vanth.PostArtifact
         [Tooltip("First checkpoint that lies behind the mechanical door.")]
         public int firstSafeCheckpoint = 6;
 
-        [Header("The Memory Section")]
-        public MechanicalDoor memoryDoor;
-        [Tooltip("World box inside the Memory Section, clear of the door: entering it ends the chase.")]
-        public Bounds memorySection;
-        public NumberedDoor[] doors = new NumberedDoor[0];
-        public Bounds room380;
+        [Header("The Memory Station (a scene of its own)")]
+        [Tooltip("Where its steel door stands, for the line of the chase.")]
+        public Vector3 steelDoorAt = new Vector3(58f, 0f, 270f);
+        public Camera view;
+        public AmberHeld amber;
+        [Tooltip("The grade of the chase; it gives way to the station's when the steel door falls.")]
+        public Volume chaseVolume;
+        [Tooltip("Everything on the far side of the steel door. Switched off for good once that is shut.")]
+        public Transform chaseRoute;
+        // from the station, once it is loaded
+        [System.NonSerialized] public MechanicalDoor memoryDoor;
+        [System.NonSerialized] public Bounds memorySection, room380;
+        [System.NonSerialized] public NumberedDoor[] doors = new NumberedDoor[0];
+        public StationRoot Station { get; private set; }
 
         public static PostArtifactStage Instance { get; private set; }
         public ChaseLine Line { get; private set; }
@@ -76,8 +88,24 @@ namespace Vanth.PostArtifact
             Chaser = Chaser.Create(transform, Line, sections);
             Chaser.SetWallRun(wallRun.x, wallRun.y);
             Chaser.SetWindow(windowIn, windowThrough, windowOut.x, windowOut.y);
-            doorS = Line.Nearest(memoryDoor.transform.position);
+            foreach (var r in Chaser.GetComponentsInChildren<Renderer>(true)) r.lightProbeUsage = LightProbeUsage.Off;   // the only light probes near are the station's
+            doorS = Line.Nearest(steelDoorAt);
+            SceneManager.LoadScene(StationRoot.SceneName, LoadSceneMode.Additive);   // arrives in the next frame, behind the black of the travel
+        }
+
+        void Take(StationRoot station)
+        {
+            Station = station; memoryDoor = station.steelDoor; memorySection = station.lockRoom; room380 = station.room380; doors = station.doors;
             foreach (var d in doors) if (d) d.stage = this;
+        }
+
+        /// <summary>The player is in the station: its air, its grade, its renderer; the chase's side of the door is no longer needed.</summary>
+        IEnumerator EnterStation(float seconds)
+        {
+            var from = StationRoot.Mood.Now();
+            for (float t = 0f; t < seconds; t += Time.deltaTime) { Station.Blend(Mathf.SmoothStep(0f, 1f, t / seconds), chaseVolume, from, null); yield return null; }
+            Station.Blend(1f, chaseVolume, from, view);
+            StationRoot.Dim(amber, player.transform.Find("CameraPivot"));
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -88,17 +116,21 @@ namespace Vanth.PostArtifact
             checkpoints.CheckpointActivated += c => PostArtifactSave.SetCheckpoint(c.index);
             checkpoints.Respawned += OnRespawned;
             yield return null;   // the checkpoint manager has placed the player at the first checkpoint
+            while (StationRoot.Instance == null) yield return null;
+            Take(StationRoot.Instance);
             int cp = Mathf.Min(PostArtifactSave.Checkpoint, checkpoints.checkpoints.Length - 1);
             if (Over) cp = Mathf.Max(cp, firstSafeCheckpoint);   // the door is shut behind them: never on its far side
             else cp = Mathf.Min(cp, firstSafeCheckpoint - 1);
             if (cp > 0) checkpoints.ResumeFrom(cp);
             sceneStart = Time.time;
             PlayerS = Line.Nearest(player.SimulatedPosition);
-            if (Over) { memoryDoor.SetShutInstant(); BreakDoor(true); yield break; }
+            if (Over) { memoryDoor.SetShutInstant(); BreakDoor(true); StartCoroutine(EnterStation(0f)); LeaveRoute(); yield break; }
             Chasing = true;
             if (cp > 0) { BreakDoor(true); PlaceBehind(); }
             else { Chaser.Place(0f, 9999f); Say(PostArtifactText.T("run"), 2.5f); }
         }
+
+        void LeaveRoute() { Chaser.gameObject.SetActive(false); if (chaseRoute) chaseRoute.gameObject.SetActive(false); }
 
         void BreakDoor(bool instant)
         {
@@ -176,6 +208,7 @@ namespace Vanth.PostArtifact
             PostArtifactSave.Add(PostArtifactSave.Flag.ChaseOver);
             float s = doorS - DoorStop;
             StartCoroutine(memoryDoor.Close());
+            StartCoroutine(EnterStation(memoryDoor.seconds));
             // It comes at full speed and meets the shut door. Two blows, and then nothing.
             for (float t = 0f; t < 5f && Chaser.S < s - 0.05f; t += Time.deltaTime) { Chaser.Tick(PlayerS, Head, s, 17f); yield return null; }
             Chaser.Halt();
@@ -185,7 +218,7 @@ namespace Vanth.PostArtifact
                 ThresholdSfx.At(ThresholdSfx.Slam(), memoryDoor.transform.position, i == 0 ? 0.9f : 0.6f, 4f, 80f, 0.7f);
                 yield return new WaitForSeconds(1.3f);
             }
-            Chaser.gameObject.SetActive(false);
+            LeaveRoute();
         }
 
         public void Say(string text, float seconds) { message = text; messageUntil = Time.time + seconds; }
@@ -212,7 +245,7 @@ namespace Vanth.PostArtifact
                 if (focus != null)
                 {
                     GUI.color = new Color(0.86f, 0.88f, 0.9f, 0.8f);
-                    string verb = Loc.T(focus.Verb);
+                    string verb = PostArtifactText.Verb(focus.Verb);
                     GUI.Label(new Rect(w * 0.5f - 300f * s, h * 0.5f + 44f * s, 600f * s, 26f * s), (ka ? verb : verb.ToUpperInvariant()) + "   ·   E", small);
                 }
                 if (messageAlpha > 0.003f)

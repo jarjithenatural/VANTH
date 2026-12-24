@@ -18,6 +18,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Citadel/Citadel_Stage_03.unity
     guid: 30791c04465cdc644830b69b7287482d
   - enabled: 1
+    path: Assets/Scenes/Citadel/Memory_Station.unity
+    guid: 92f339e6601689f428501cc699e58a2d
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

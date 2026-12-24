@@ -10,7 +10,10 @@ namespace Vanth.PostArtifact
         {
             ["run"] = ("Run.", "გაიქეცი."),
             ["locked"] = ("Locked.", "დაკეტილია."),
+            ["act.climb"] = ("climb", "აძვერი"),
         };
+        /// <summary>The verb of something you can use: ours if we have it, otherwise the game's own.</summary>
+        public static string Verb(string key) => table.ContainsKey(key) ? T(key) : Loc.T(key);
         public static string T(string key) => table.TryGetValue(key, out var v) ? (Loc.IsGeorgian ? v.ka : v.en) : key;
     }
 }

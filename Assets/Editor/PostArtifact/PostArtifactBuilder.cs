@@ -23,16 +23,15 @@ namespace Vanth.EditorTools
     ///   long hall      x 26..100   lights go out behind you; it runs along the wall
     ///   switchback     x 100..55   back the other way; it comes through the opening in the wall
     ///   last run       z 210..270  the first pipes and tubes, and the mechanical door
-    ///   MEMORY STATION z 270..295  doors 378 379 380 381 382 (blocks; rebuilt in a later phase)
-    ///   ROOM 380       z 296..322  behind the only door that opens
+    /// What lies behind the steel door (z 270 on) is NOT built here: the Memory Station is a scene of its own (StationBuilder),
+    /// loaded beside this one. Only the numbers in StationBuilder tie the two together.
     /// </summary>
     public static class PostArtifactBuilder
     {
         const string Root = "Assets/PostArtifact", MatDir = Root + "/Materials";
-        const float X = 58f;   // the centre line of the last run and the Memory Station
-        const float Shift = 48f;   // the station was laid out with its door at z 222; it stands at z 270
+        const float X = 58f;   // the centre line of the last run and of the steel door
 
-        static Material floor, wall, ceil, block, metal, teal, white, black, lamp, slit, water;
+        static Material floor, wall, ceil, block, metal, teal, lamp, slit, water;
         static Texture2D cookie;
         static readonly List<Light> hallSlits = new List<Light>();
         static Transform world;
@@ -74,8 +73,7 @@ namespace Vanth.EditorTools
             floor = Mat("PA_Block_Floor", new Color(0.30f, 0.31f, 0.295f)); wall = Mat("PA_Block_Wall", new Color(0.42f, 0.435f, 0.415f));
             ceil = Mat("PA_Block_Ceiling", new Color(0.25f, 0.26f, 0.27f)); block = Mat("PA_Block_Obstacle", new Color(0.50f, 0.50f, 0.47f));
             metal = Mat("PA_Block_Metal", new Color(0.28f, 0.33f, 0.37f)); teal = Mat("PA_Block_Door", new Color(0.16f, 0.40f, 0.40f));
-            white = Mat("PA_Block_White", new Color(0.82f, 0.82f, 0.79f)); black = Mat("PA_Block_Number", new Color(0.02f, 0.02f, 0.02f));
-            lamp = Mat("PA_Block_Lamp", Color.white); lamp.EnableKeyword("_EMISSION"); lamp.SetColor("_EmissionColor", new Color(3f, 3.1f, 3.2f));
+            lamp = Mat("PA_Block_Lamp", Color.white); lamp.EnableKeyword("_EMISSION"); lamp.SetColor("_EmissionColor", new Color(3f, 3.1f, 3.2f)); lamp.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // without this Unity drops the glow when the file is saved again
 
             slit = Mat("PA_Block_Slit", Color.white); slit.EnableKeyword("_EMISSION"); slit.SetColor("_EmissionColor", new Color(9f, 10.4f, 10f)); slit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             cookie = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Threshold/Textures/Thr_SlitCookie.png");   // the Threshold's own slit of light, by reference
@@ -94,11 +92,8 @@ namespace Vanth.EditorTools
 
             world = new GameObject("Stage03").transform;
             var burst = Route();
-            var memoryDoor = Facility(out var doors, out var memory);
-            Room380();
-            foreach (var part in new[] { "MemorySection", "Room380" }) world.Find(part).position += Vector3.forward * Shift;
-            memory.center += Vector3.forward * Shift;
-            Systems(burst, memoryDoor, doors, memory, Checkpoints());
+            var route = new GameObject("Route").transform; while (world.childCount > 0) world.GetChild(0).SetParent(route, true); route.SetParent(world, false);
+            Systems(burst, route, Checkpoints());
 
             EditorSceneManager.SaveScene(scene, PostArtifactSave.ScenePath);
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
@@ -132,7 +127,7 @@ namespace Vanth.EditorTools
             b.name = name; b.transform.SetParent(g, false);
             b.transform.position = new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, (z0 + z1) / 2f);
             b.transform.localScale = new Vector3(x1 - x0, y1 - y0, z1 - z0);
-            b.GetComponent<Renderer>().sharedMaterial = m; b.isStatic = isStatic;
+            b.GetComponent<Renderer>().sharedMaterial = m; b.isStatic = isStatic; b.GetComponent<Renderer>().lightProbeUsage = LightProbeUsage.Off;   // the only light probes near are the Memory Station's
             return b;
         }
 
@@ -249,7 +244,7 @@ namespace Vanth.EditorTools
 
             // ---- the last run: the first pipes and tubes
             g = Group("7_LastRun");
-            Box(g, "Floor", 55.5f, 60.5f, -1f, 0f, 210f, 270.5f, floor);
+            Box(g, "Floor", 55.5f, 60.5f, -1f, 0f, 210f, StationBuilder.StationEdgeZ, floor);
             Box(g, "W", 54.5f, 55.5f, -1f, 9f, 204.6f, 269.5f, wall); Box(g, "E", 60.5f, 61.5f, -1f, 9f, 210f, 269.5f, wall);
             Box(g, "Ceil", 55.5f, 60.5f, 6f, 9f, 210f, 269.5f, ceil);
             Box(g, "PipeBank", 55.5f, 60.5f, 1.22f, 2.1f, 235f, 237f, metal); Lip(g, 55.5f, 60.5f, 234.94f, 235f);
@@ -257,7 +252,7 @@ namespace Vanth.EditorTools
             foreach (float y in new[] { 4.6f, 5.1f }) { var pipe = Box(g, "Pipe", 60.05f, 60.35f, y, y + 0.3f, 222f, 269.4f, metal); Object.DestroyImmediate(pipe.GetComponent<Collider>()); }
             Slit(g, X, 6f, 214f, false, 4f, 2.2f, 95f);
             foreach (float z in new[] { 226f, 238f, 250f }) Lamp(g, X, 6f, z, true, 9f, 12f);
-            Lamp(g, X, 6f, 264f, true, 18f, 16f);
+            Lamp(g, X, 6f, 262f, true, 18f, 10f);   // its light must end at the door wall: it casts no shadows
             return hinge;
         }
 
@@ -346,78 +341,6 @@ namespace Vanth.EditorTools
         }
 
         // ------------------------------------------------------------------ the Memory Section
-        static MechanicalDoor Facility(out NumberedDoor[] doors, out Bounds memory)
-        {
-            var g = Group("MemorySection");
-            Box(g, "DoorWallW", 54.5f, 56f, 0f, 9.5f, 221.5f, 222.5f, metal); Box(g, "DoorWallE", 60f, 61.5f, 0f, 9.5f, 221.5f, 222.5f, metal);
-            Box(g, "DoorWallTop", 56f, 60f, 3.6f, 9.5f, 221.5f, 222.5f, metal);
-            var root = new GameObject("MechanicalDoor").transform; root.SetParent(g, false); root.position = new Vector3(X, 0f, 222f);
-            var slab = Box(root, "Slab", 55.9f, 60.1f, 0.01f, 3.75f, 221.8f, 222.2f, teal, false);
-            var door = root.gameObject.AddComponent<MechanicalDoor>(); door.slab = slab.transform; door.lift = 3.7f;
-
-            Box(g, "Floor", 40f, 76f, -1f, 0f, 222.5f, 247f, floor); Box(g, "Ceil", 40f, 76f, 9f, 9.5f, 222.5f, 247f, ceil);
-            Box(g, "S_W", 39.5f, 54.5f, -1f, 9.5f, 222f, 222.5f, metal); Box(g, "S_E", 61.5f, 76.5f, -1f, 9.5f, 222f, 222.5f, metal);
-            Box(g, "W", 39.5f, 40f, -1f, 9.5f, 222.5f, 247f, metal); Box(g, "E", 76f, 76.5f, -1f, 9.5f, 222.5f, 247f, metal);
-            Box(g, "BackW", 39.5f, 57f, -1f, 9.5f, 247f, 248f, metal); Box(g, "BackE", 59f, 76.5f, -1f, 9.5f, 247f, 248f, metal);
-            Box(g, "BackTop", 57f, 59f, 2.8f, 9.5f, 247f, 248f, metal);
-            // plain volumes standing for machinery along the sides
-            foreach (float x in new[] { 40f, 73f }) foreach (float z in new[] { 226f, 233f, 240f }) Box(g, "MachineMass", x, x + 3f, 0f, 4.5f, z, z + 4f, wall);
-
-            doors = new NumberedDoor[5];
-            for (int i = 0; i < 5; i++)
-            {
-                float cx = 46f + 6f * i; int n = 378 + i;
-                var d = new GameObject("Door_" + n).transform; d.SetParent(g, false); d.position = new Vector3(cx, 0f, 247f);
-                Box(d, "JambW", cx - 1.15f, cx - 1f, 0f, 2.95f, 246.85f, 247f, white); Box(d, "JambE", cx + 1f, cx + 1.15f, 0f, 2.95f, 246.85f, 247f, white);
-                Box(d, "Head", cx - 1f, cx + 1f, 2.8f, 2.95f, 246.85f, 247f, white);
-                var hinge = new GameObject("Hinge").transform; hinge.SetParent(d, false); hinge.position = new Vector3(cx - 0.98f, 0f, 247.02f);
-                Box(hinge, "Leaf", cx - 0.98f, cx + 0.98f, 0.01f, 2.79f, 246.93f, 247.05f, teal, false);
-                var handle = Box(hinge, "Handle", cx + 0.65f, cx + 0.85f, 1.05f, 1.1f, 246.86f, 246.9f, white, false); Object.DestroyImmediate(handle.GetComponent<Collider>());
-                Digits(d, n.ToString(), new Vector3(cx, 3.35f, 246.94f), Vector3.right, 1f, white);
-                var focus = new GameObject("Focus").transform; focus.SetParent(d, false); focus.position = new Vector3(cx + 0.4f, 1.3f, 246.8f);
-                var nd = d.gameObject.AddComponent<NumberedDoor>();
-                nd.number = n; nd.accessible = n == 380; nd.leaf = hinge; nd.focus = focus; nd.reach = 3.2f; nd.openAngle = -100f;   // into the room behind
-                doors[i] = nd;
-                Lamp(g, cx, 9f, 243f, false, 14f, 14f);
-            }
-            Lamp(g, X, 9f, 231f, false, 22f, 20f);
-            memory = new Bounds(new Vector3(X, 2.5f, 235.5f), new Vector3(36f, 5f, 23f));   // from z 224: clear of the falling slab
-            return door;
-        }
-
-        static void Room380()
-        {
-            var g = Group("Room380");
-            Box(g, "DoorFloor", 57f, 59f, -1f, 0f, 247f, 248f, floor);
-            Box(g, "Floor", 48f, 68f, -1f, 0f, 248f, 274f, floor); Box(g, "Ceil", 48f, 68f, 6f, 6.5f, 248f, 274f, ceil);
-            Box(g, "W", 47.5f, 48f, -1f, 6.5f, 248f, 274f, white); Box(g, "E", 68f, 68.5f, -1f, 6.5f, 248f, 274f, white); Box(g, "N", 47.5f, 68.5f, -1f, 6.5f, 274f, 274.5f, white);
-            Digits(g, "380", new Vector3(67.98f, 1.6f, 261f), Vector3.back, 2.6f, black);
-            foreach (float z in new[] { 254f, 261f, 268f }) { Lamp(g, 53f, 6f, z, true, 11f, 14f); Lamp(g, 63f, 6f, z, true, 11f, 14f); }
-        }
-
-        /// <summary>Seven-segment numbers from boxes; `right` is the reading direction as the player sees it.</summary>
-        static void Digits(Transform g, string text, Vector3 bottomCentre, Vector3 right, float h, Material m)
-        {
-            string[] seg = { "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg" };
-            float w = h * 0.5f, t = h * 0.12f, gap = h * 0.22f, total = text.Length * w + (text.Length - 1) * gap;
-            Vector3 depth = Vector3.Cross(right, Vector3.up);
-            for (int i = 0; i < text.Length; i++)
-            {
-                float cx = -total / 2f + w / 2f + i * (w + gap);
-                foreach (char c in seg[text[i] - '0'])
-                {
-                    bool flat = c == 'a' || c == 'g' || c == 'd';
-                    float x = flat ? 0f : (c == 'b' || c == 'c' ? 1f : -1f) * (w - t) / 2f;
-                    float y = c == 'a' ? h - t / 2f : c == 'g' ? h / 2f : c == 'd' ? t / 2f : (c == 'b' || c == 'f' ? 0.75f : 0.25f) * h;
-                    var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.name = "Digit"; Object.DestroyImmediate(b.GetComponent<Collider>());
-                    b.transform.SetParent(g, false); b.transform.position = bottomCentre + right * (cx + x) + Vector3.up * y;
-                    b.transform.rotation = Quaternion.LookRotation(depth, Vector3.up);
-                    b.transform.localScale = flat ? new Vector3(w - 2f * t, t, 0.08f) : new Vector3(t, h / 2f - t * 0.1f, 0.08f);
-                    b.GetComponent<Renderer>().sharedMaterial = m; b.isStatic = true;
-                }
-            }
-        }
-
         // ------------------------------------------------------------------ checkpoints and systems
         static Checkpoint[] Checkpoints()
         {
@@ -436,12 +359,13 @@ namespace Vanth.EditorTools
             Add("BrokenFloor", new Vector3(30f, 0f, 160f), 0f, new Vector3(8f, 6f, 3f));
             Add("LongHall", new Vector3(35f, 0f, 199f), 90f, new Vector3(8f, 6f, 3f));
             Add("LastRun", new Vector3(X, 0f, 214f), 0f, new Vector3(5f, 5f, 3f));
-            Add("MemoryStation", new Vector3(X, 0f, 228f + Shift), 0f, new Vector3(30f, 5f, 3f));
-            Add("Room380", new Vector3(X, 0f, 252f + Shift), 0f, new Vector3(18f, 5f, 4f));
+            // 6 and 7 stand in the Memory Station's scene. Saves know them by these numbers.
+            Add("MemoryStation", StationBuilder.LockSpawn, StationBuilder.LockYaw, new Vector3(4.6f, 5f, 6.8f));
+            Add("Room380", StationBuilder.Room380Spawn, StationBuilder.Room380Yaw, new Vector3(10f, 5f, 3.6f));
             return list.ToArray();
         }
 
-        static void Systems(Transform burst, MechanicalDoor memoryDoor, NumberedDoor[] doors, Bounds memory, Checkpoint[] cps)
+        static void Systems(Transform burst, Transform route, Checkpoint[] cps)
         {
             var player = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/VANTH_Map/Prefabs/VANTH_Player.prefab"));
             player.transform.position = cps[0].transform.position;
@@ -474,9 +398,8 @@ namespace Vanth.EditorTools
             var interactor = cam.gameObject.AddComponent<Interactor>(); interactor.cam = cam;
             var stage = systems.AddComponent<PostArtifactStage>();
             stage.player = movement; stage.input = input; stage.checkpoints = mgr; stage.interactor = interactor;
-            stage.route = Line(); stage.burstDoor = burst; stage.memoryDoor = memoryDoor; stage.memorySection = memory; stage.doors = doors;
+            stage.route = Line(); stage.burstDoor = burst; stage.steelDoorAt = new Vector3(X, 0f, 270f); stage.view = cam; stage.amber = amber; stage.chaseRoute = route; stage.chaseVolume = Object.FindAnyObjectByType<Volume>();
             Pacing(stage);
-            stage.room380 = new Bounds(new Vector3(X, 3f, 261.5f + Shift), new Vector3(20f, 6f, 25f));
         }
 
         static Material Find(string name)
