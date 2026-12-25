@@ -75,7 +75,7 @@ public static class StationFeelTest
             await Put(24.5f, 287.5f, 44f, 287.5f); var c = await Way(43.5f, 287.5f, run); var on = c.Where(s => s.at.x > 29.6f && s.at.x < 38.4f).ToList(); var off = c.Where(s => s.at.x < 29.1f || s.at.x > 38.9f).ToList(); var first = c.FirstOrDefault(s => s.g == StationFootsteps.Ground.Metal);
             log.AppendLine($"{Ok(on.Count > 1 && on.All(s => s.g == StationFootsteps.Ground.Metal && s.clips.Contains("Metal")) && off.Count > 1 && off.All(s => s.g == StationFootsteps.Ground.Concrete) && !Twice(on))} {(run ? "running" : "walking")} over the bridge: {on.Count} steps on steel, {off.Count} on concrete; first steel step {first.at.x - 29.5f:0.00} m after its edge; {Rhythm(c)}");
         }
-        foreach (var (n, x0, z0, x1, z1, inside) in new[] { ("gallery puddle", 45.5f, 285.95f, 53.5f, 285.95f, new Rect(47.3f, 285.2f, 3.8f, 1.6f)), ("corridor puddle", 50f, 275.95f, 37f, 275.95f, new Rect(41.1f, 275f, 5.2f, 2f)), ("puddle at the tanks", 24.5f, 292.2f, 34f, 293.4f, new Rect(29f, 292f, 4.6f, 2.2f)) })
+        foreach (var (n, x0, z0, x1, z1, inside) in new[] { ("gallery puddle", 45.5f, 285.95f, 53.5f, 285.95f, new Rect(47.3f, 285.2f, 3.8f, 1.6f)), ("corridor puddle", 50f, 275.95f, 37f, 275.95f, new Rect(41.1f, 275f, 5.2f, 2f)), ("puddle at the tanks", 31f, 292.4f, 37.5f, 292.6f, new Rect(32.6f, 291.9f, 3f, 1.6f)), ("puddle in Room 380", 94f, 290.2f, 100f, 290.2f, new Rect(95.4f, 289.2f, 2.8f, 2.2f)) })
             foreach (bool run in new[] { false, true })
             {
                 float d0 = 0; for (float q = 0; q <= 1f; q += 0.005f) { var p = new Vector3(Mathf.Lerp(x0, x1, q), 0, Mathf.Lerp(z0, z1, q)); if (st.Wet(p) > 0.75f) d0 += 0.005f; }

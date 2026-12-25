@@ -100,6 +100,7 @@ Shader "VANTH/Station Surface"
             float _TileMeters, _NormalStrength, _Smooth, _AntiTile, _WearMeters, _Tone, _Grime, _Dust, _FloorDirt;
             float _Chip, _Rust, _EdgeWear, _Peel, _PaintTop, _PaintGone, _RingPitch, _BakedSpec, _Palette, _Sat, _Metal, _Pour, _Tie;
         CBUFFER_END
+        float _Sta380Off;      // Room 380 without power: how much of its baked light is gone (set by Room380Light, 0 everywhere else)
         // Hanger rods carry their radius (in twentieths of a metre) in vertex alpha. Far away they would be thinner than a pixel and break into
         // crawling dots, so they never get thinner than about 1.3 pixels; what they gain in width they lose in brightness.
         float Thicken(float3 ws, half a, out half dim)
@@ -434,6 +435,7 @@ Shader "VANTH/Station Surface"
                     }
                 }
             #endif
+                id.bakedGI *= 1.0 - _Sta380Off * smoothstep(74.9, 75.7, pos.x);
                 half4 color = UniversalFragmentPBR(id, sd);
 
                 // shine of the baked lamps

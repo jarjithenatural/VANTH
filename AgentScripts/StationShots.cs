@@ -46,6 +46,21 @@ public static class StationShots
         ("baytray", new Vector3(57.4f, 1.62f, 288.0f), new Vector3(55f, 3.1f, 290f), 74f),
         ("bayup", new Vector3(57f, 1.62f, 290.0f), new Vector3(58f, 2.7f, 293.6f), 74f),
         ("mouth", new Vector3(51f, 1.62f, 287.6f), new Vector3(40f, 1.7f, 287.4f), 74f),
+        ("drive", new Vector3(31.15f, 1.62f, 291.2f), new Vector3(31.15f, 1.3f, 294.6f), 74f),
+        ("stand", new Vector3(31.15f, 1.62f, 292.3f), new Vector3(31.15f, 1.15f, 293.3f), 74f),
+        ("driveside", new Vector3(29.2f, 1.62f, 291.3f), new Vector3(31.8f, 1.4f, 294.5f), 74f),
+        ("switch", new Vector3(41.9f, 1.62f, 291.0f), new Vector3(44f, 1.3f, 291.3f), 74f),
+        ("r380_in", new Vector3(76.4f, 1.62f, 287.4f), new Vector3(92f, 1.6f, 286.5f), 74f),
+        ("genset", new Vector3(86.6f, 1.62f, 285.9f), new Vector3(90.8f, 1.2f, 281.8f), 74f),
+        ("desk380", new Vector3(89.5f, 1.62f, 286.3f), new Vector3(89.5f, 1.1f, 284.4f), 74f),
+        ("liftfront", new Vector3(98.2f, 1.62f, 287.0f), new Vector3(102.4f, 1.7f, 287.5f), 74f),
+        ("stairs", new Vector3(99.6f, 1.62f, 292.2f), new Vector3(103.4f, 1.5f, 293.5f), 74f),
+        ("office", new Vector3(81.6f, 1.62f, 293.7f), new Vector3(77.4f, 1.0f, 296f), 74f),
+        ("officeout", new Vector3(84.2f, 1.62f, 289.6f), new Vector3(79f, 1.2f, 294f), 74f),
+        ("workshop", new Vector3(80.6f, 1.62f, 281.6f), new Vector3(79.6f, 1.0f, 277.8f), 74f),
+        ("stores", new Vector3(91.8f, 1.62f, 281.3f), new Vector3(95.5f, 1.0f, 277.8f), 74f),
+        ("north380", new Vector3(88.4f, 1.62f, 292.4f), new Vector3(91.6f, 1.1f, 297.2f), 74f),
+        ("car", new Vector3(103.2f, 1.62f, 287.2f), new Vector3(105.2f, 1.2f, 288.2f), 74f),
     };
     /// After every change of the station's shader, before anything else draws it: compiles what the views need in the background, one small
     /// picture at a time. Left to the first real picture (or to the reflection probes at the end of a bake), the compiling happens inside
@@ -56,17 +71,18 @@ public static class StationShots
         var cam = new GameObject("WarmCam") { hideFlags = HideFlags.HideAndDontSave }.AddComponent<Camera>(); cam.enabled = false; cam.nearClipPlane = 0.05f; cam.farClipPlane = 200f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
         var a = cam.GetUniversalAdditionalCameraData(); a.SetRenderer(4); a.renderPostProcessing = true; a.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; a.antialiasingQuality = AntialiasingQuality.High; a.dithering = true;
         var rt = new RenderTexture(320, 180, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); cam.targetTexture = rt;
+        var live = System.Array.FindAll(Object.FindObjectsByType<Light>(), l => !l.enabled && l.lightmapBakeType == LightmapBakeType.Realtime); bool lit = false;      // the lamps that scripts switch on in play: first everything without them, then with them
         try
         {
-            while (quiet < 2 && Time.realtimeSinceStartup - t0 < limit)
+            while (quiet < (lit ? 4 : 2) && Time.realtimeSinceStartup - t0 < limit)
             {
                 bool busy = false;
                 foreach (var v in Views) { cam.fieldOfView = v.fov; cam.transform.position = v.a; cam.transform.LookAt(v.b); cam.Render(); while (UnityEditor.ShaderUtil.anythingCompiling && Time.realtimeSinceStartup - t0 < limit) { busy = true; await System.Threading.Tasks.Task.Delay(100); } }
-                rounds++; quiet = busy ? 0 : quiet + 1; await System.Threading.Tasks.Task.Delay(50);
+                rounds++; quiet = busy ? (lit ? 2 : 0) : quiet + 1; if (quiet == 2 && !lit) { lit = true; foreach (var l in live) l.enabled = true; } await System.Threading.Tasks.Task.Delay(50);
             }
         }
-        finally { cam.targetTexture = null; Object.DestroyImmediate(cam.gameObject); rt.Release(); UnityEditor.ShaderUtil.allowAsyncCompilation = was; }
-        return $"{(quiet >= 2 ? "warm" : "NOT WARM, run it again")} after {rounds} rounds, {Time.realtimeSinceStartup - t0:0} s";
+        finally { foreach (var l in live) l.enabled = false; cam.targetTexture = null; Object.DestroyImmediate(cam.gameObject); rt.Release(); UnityEditor.ShaderUtil.allowAsyncCompilation = was; }
+        return $"{(quiet >= 4 ? "warm" : "NOT WARM, run it again")} after {rounds} rounds, {Time.realtimeSinceStartup - t0:0} s";
     }
     /// "@name x y z tx ty tz fov|..." instead of view names: free places.
     static (string n, Vector3 a, Vector3 b, float fov)[] Spots(string t) => System.Array.ConvertAll(t.Split('|'), q => { var w = q.Split(' '); float F(int i) => float.Parse(w[i], System.Globalization.CultureInfo.InvariantCulture); return (w[0], new Vector3(F(1), F(2), F(3)), new Vector3(F(4), F(5), F(6)), F(7)); });

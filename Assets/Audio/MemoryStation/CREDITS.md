@@ -1,6 +1,7 @@
 # Memory Station audio: sources and licences
 
 Footsteps (concrete, thin steel, wet layers) the locked numbered doors, and door 380 opening.
+Folder `Power/`: the two machines, levers and switches, the generator set and the service lift.
 
 Every recording used is **CC0 1.0 Universal (public domain dedication)**: free for personal and commercial use,
 modification and redistribution allowed, no attribution required. Credit is given anyway.
@@ -32,19 +33,38 @@ The files here are not the recordings themselves. They are new sounds, cut and l
 | `Door_Locked_*`, the leaf stopping | "Cell door 4.aiff" (Freesound 214232) | kd_jack | FSD50K | CC0 1.0 |
 | `Door_Locked_*`, loose metal shaking still | "Shaking prison cell door; or other metal" (DOORPrisn) | USC Optical Sound Effects | "SSE Library: DOORS", Internet Archive | CC0 1.0 |
 
+## Recordings used in `Power/`
+
+Cut and layered by `ArtSource/Audio/MemoryStation/power_sfx.py`, again with synthesized layers (weight, ringing plate, hum).
+"USC" is the collection of USC optical sound effects and Red/Gold Library reels on the Internet Archive, published there as CC0 1.0.
+
+| Used for | Recording | Made by | Where it was taken from | Licence |
+|---|---|---|---|---|
+| `Machine_Hum`, `Machine_Beat_*` | "Large machine cycle; turning drum or dryer" (MACHInd), "Old printing press; no motor noise" (MACHInd), "Generator building" (MACHInd) | USC | Internet Archive | CC0 1.0 |
+| `Machine_Rattle`, `Machine_Knock_*` | "Bad car engine bearings clunking" (MOTRComb-BROKEN) | USC | Internet Archive | CC0 1.0 |
+| `Generator_Hum`, `Generator_Whine`, `Generator_Start` | "Generator building", "Large industrial generator starting up" (MOTRComb), "R17-53 Steady Machine with Hum", "R21-36 Vari-Speed Motor" | USC / Sunset Editorial | Internet Archive | CC0 1.0 |
+| `Lift_Motor` | "R21-36 Vari-Speed Motor"; "Elevator" (Freesound 166698) by Bradovic | USC / Bradovic | Internet Archive; FSD50K | CC0 1.0 |
+| `Lift_Doors_Open`, `Lift_Doors_Close` | "Sliding boxcar door" (DOORSlid), "Elevator doors or large metal cabinet; latches" (DOORMetl), "R18-37 Sliding Metal Door Closes" | USC / Sunset Editorial | Internet Archive | CC0 1.0 |
+| levers, `Detent_*`, `Button`, `Relay_*`, `Contactor`, `Transfer_Throw`, `Clutch_*`, `Lift_Brake` | "Metal clicks; several takes" (MECHClik), "Lock opens" (MECHLock), "Footsteps; turning off several light switches" (MECHSwtch), "Sliding boxcar door" | USC | Internet Archive | CC0 1.0 |
+| the same: weight and ring | "Schlonk.aif" (117556) kougloff; "huge_hammer.aif" (146257) Ferdinger; "Rattle1.wav" (94131) BMacZero; "Opening Old Garage Door" (383828) deleted_user_7146007; "Turn crank_Squeak_Old_Metal_Machine_Loop.wav" (395041) AslakHostaker | as listed | FSD50K | CC0 1.0 |
+
 Addresses:
 
 - FSD50K (each clip's licence and author are listed in its metadata and were checked one by one): https://zenodo.org/records/4060432, downloaded from https://huggingface.co/datasets/Fhrozen/FSD50k
 - https://archive.org/details/Red_Library_Footsteps_2
 - https://archive.org/details/Red_Library_Doors
 - https://archive.org/details/SSE_Library_DOORS
+- https://archive.org/details/SSE_Library_MACHINES
+- https://archive.org/details/SSE_Library_MECHANICAL
+- https://archive.org/details/SSE_Library_MOTORS
+- https://archive.org/details/Red_Library_Machines_2
 
 Licences checked on 2026-12-24. The recordings lie outside the repository, in `Handoff/downloads_cc0/`
-(`fsd50k_cc0/<number>.wav`, `archive_org_usc/<name>.wav`); `station_sfx.py` needs them there to rebuild these files.
+(`fsd50k_cc0/<number>.wav`, `archive_org_usc/<name>.wav`); `station_sfx.py` and `power_sfx.py` need them there to rebuild these files.
 
 ## Made here (no licence needed)
 
-- all synthesized layers in `station_sfx.py`
+- all synthesized layers in `station_sfx.py` and `power_sfx.py`
 - `Station.mixer`: groups Steps Hall, Steps Room, Doors, each with its own quiet concrete reverb
 - `Station_WetFloor.png`: where the floor is damp or under water, computed by `StationSound.WetMap` from the same numbers the floor shader draws
 

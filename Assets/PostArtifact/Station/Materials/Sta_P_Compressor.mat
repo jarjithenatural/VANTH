@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Sta_P_Compressor
+  m_Shader: {fileID: 4800000, guid: 2311f795327f91e4aa701d34ed912a4c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _KIND_BAKED
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: da38f37cdf5a63848bfdef52b7f48b3f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 4e2a213ce983a15458cd20a8e3fcad39, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 79a8ba599b137a344b9005c6af19d78e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PeelNormal:
+        m_Texture: {fileID: 2800000, guid: c4d5aaea7f0e44a387d14be2890fc090, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RunB:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RunG:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RunR:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StreakMap:
+        m_Texture: {fileID: 2800000, guid: e1487a8882574115871c997436d4d9ec, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WearMap:
+        m_Texture: {fileID: 2800000, guid: 695b8d166e0a4eeeb3c9088d2e905d47, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WearNormal:
+        m_Texture: {fileID: 2800000, guid: 5d9bfc24e77642a298518b995b3003c6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AntiTile: 1
+    - _BakedSpec: 0.2
+    - _Chip: 0.03
+    - _Dust: 0.3
+    - _EdgeWear: 0.6
+    - _FloorDirt: 0.6
+    - _Grime: 0.25
+    - _Kind: 4
+    - _Metal: 0.6
+    - _NormalStrength: 1
+    - _PaintGone: 0.3
+    - _PaintTop: 0
+    - _Palette: 0
+    - _Peel: 0.35
+    - _Pour: 0
+    - _RingPitch: 0
+    - _Rust: 0.6
+    - _Sat: 1
+    - _Smooth: 1
+    - _Tie: 0
+    - _TileMeters: 3
+    - _Tone: 0.06
+    - _WearMeters: 2
+    m_Colors:
+    - _A0: {r: 0, g: 0, b: 0, a: 0}
+    - _A1: {r: 0, g: 0, b: 0, a: 0}
+    - _B0: {r: 0, g: 0, b: 0, a: 0}
+    - _B1: {r: 0, g: 0, b: 0, a: 0}
+    - _B2: {r: 0, g: 0, b: 0, a: 0}
+    - _BaseColor: {r: 0.95468706, g: 0.95468706, b: 0.95468706, a: 1}
+    - _C0: {r: 0, g: 0, b: 0, a: 0}
+    - _C1: {r: 0, g: 0, b: 0, a: 0}
+    - _C2: {r: 0, g: 0, b: 0, a: 0}
+    - _C3: {r: 0, g: 0, b: 0, a: 0}
+    - _ColA: {r: 0.07499998, g: 0.14499995, b: 0.12999997, a: 1}
+    - _ColB: {r: 0.21499997, g: 0.04199999, b: 0.028, a: 1}
+    - _ColC: {r: 0.41999996, g: 0.41999996, b: 0.36999997, a: 1}
+    - _D0: {r: 0, g: 0, b: 0, a: 0}
+    - _D1: {r: 0, g: 0, b: 0, a: 0}
+    - _Joint: {r: 2.4, g: 1.8, b: 0.006, a: 0}
+    - _RunMin: {r: 0, g: 0, b: 0, a: 0}
+    - _RunSize: {r: 1, g: 1, b: 1, a: 0}
+    - _W0: {r: 0, g: 0, b: 0, a: 0}
+    - _W1: {r: 0, g: 0, b: 0, a: 0}
+    - _W2: {r: 0, g: 0, b: 0, a: 0}
+    - _WallPaint: {r: 0.29999998, g: 0.35999998, b: 0.34999996, a: 1}
+    - _Water: {r: -100, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

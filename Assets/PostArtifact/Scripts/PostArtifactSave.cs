@@ -14,7 +14,7 @@ namespace Vanth.PostArtifact
         const string P = "VANTH.PostArtifact.";
 
         [System.Flags]
-        public enum Flag { None = 0, Entered = 1, ChaseOver = 2, InRoom380 = 4 }
+        public enum Flag { None = 0, Entered = 1, ChaseOver = 2, InRoom380 = 4, Synchronized = 8, PowerOn = 16, GeneratorOn = 32, LiftOn = 64 }
 
         public static Flag Flags => (Flag)PlayerPrefs.GetInt(P + "Flags", 0);
         public static bool Has(Flag f) => (Flags & f) == f;

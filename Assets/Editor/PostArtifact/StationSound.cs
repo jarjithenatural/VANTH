@@ -17,9 +17,9 @@ namespace Vanth.EditorTools
     {
         const string Dir = "Assets/Audio/MemoryStation", MixerPath = Dir + "/Station.mixer", WetPath = Dir + "/Station_WetFloor.png";
 
-        public static AudioClip[] Clips(string start)
+        public static AudioClip[] Clips(string start, string sub = "")
         {
-            var all = Directory.GetFiles(Dir, start + "*.wav").Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+            var all = Directory.GetFiles(Dir + sub, start + "*.wav").Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToArray();
             foreach (var p in all)
             {
                 var i = (AudioImporter)AssetImporter.GetAtPath(p); var s = i.defaultSampleSettings; if (i.forceToMono && s.loadType == AudioClipLoadType.DecompressOnLoad && s.compressionFormat == AudioCompressionFormat.PCM) continue;
@@ -91,10 +91,10 @@ namespace Vanth.EditorTools
                 float wl = Blue(p.x * 0.21f + 0.13f, p.y * 0.21f + 0.13f, 6), k = 1f / m.GetFloat("_WearMeters"), w = Blue(p.x * k + 0.31f, p.y * k + 0.31f, 30), h = wd * 0.9f + (wl - 0.42f) * 1.5f + (w - 0.5f) * 0.25f - 0.06f;
                 float damp = Mathf.Max(Step(0.80f, 0.18f, h), Step(0.62f, 0.12f, dd * 1.5f + (wl - 0.42f) * 1.3f + (w - 0.5f) * 0.3f) * 0.85f); return Mathf.Max(damp * 0.6f, Step(0.36f, 0.27f, h));
             }
-            var floor = AssetDatabase.LoadAssetAtPath<Material>(StationBuilder.Root + "/Materials/Sta_floor.mat"); var pit = AssetDatabase.LoadAssetAtPath<Material>(StationBuilder.Root + "/Materials/Sta_pitfloor.mat");
+            var floor = AssetDatabase.LoadAssetAtPath<Material>(StationBuilder.Root + "/Materials/Sta_floor.mat"); var pit = AssetDatabase.LoadAssetAtPath<Material>(StationBuilder.Root + "/Materials/Sta_pitfloor.mat"); var room = AssetDatabase.LoadAssetAtPath<Material>(StationBuilder.Root + "/Materials/Sta_floor380.mat");
             int W = Mathf.RoundToInt(area.width * 10), H = Mathf.RoundToInt(area.height * 10); var c = new Color32[W * H];
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
-                { var p = new Vector2(area.x + (x + 0.5f) * 0.1f, area.y + (y + 0.5f) * 0.1f); c[y * W + x] = new Color32((byte)(At(floor, p) * 255), p.x > 29.5f && p.x < 38.5f && p.y > 284f && p.y < 291f ? p.y < 286.2f ? (byte)255 : (byte)(At(pit, p) * 255) : (byte)0, 0, 255); }
+                { var p = new Vector2(area.x + (x + 0.5f) * 0.1f, area.y + (y + 0.5f) * 0.1f); c[y * W + x] = new Color32((byte)(At(p.x > 75.6f ? room : floor, p) * 255), p.x > 29.5f && p.x < 38.5f && p.y > 284f && p.y < 291f ? p.y < 286.2f ? (byte)255 : (byte)(At(pit, p) * 255) : (byte)0, 0, 255); }
             var t = new Texture2D(W, H, TextureFormat.RGB24, false, true); t.SetPixels32(c); var png = t.EncodeToPNG(); UnityEngine.Object.DestroyImmediate(t);
             if (!File.Exists(WetPath) || !File.ReadAllBytes(WetPath).SequenceEqual(png)) { File.WriteAllBytes(WetPath, png); AssetDatabase.ImportAsset(WetPath); }
             var i = (TextureImporter)AssetImporter.GetAtPath(WetPath);

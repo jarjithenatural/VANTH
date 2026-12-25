@@ -26,7 +26,7 @@ namespace Vanth.EditorTools
     /// The numbers just below are the only thing the chase's builder reads from here.
     /// Order: Setup() (import settings, materials, renderer), Build() (scene), Bake() (light).
     /// </summary>
-    public static class StationBuilder
+    public static partial class StationBuilder
     {
         public const string Root = "Assets/PostArtifact/Station", ScenePath = "Assets/Scenes/Citadel/Memory_Station.unity";
         const string Tex = Root + "/Textures/", Mats = Root + "/Materials/", Models = Root + "/Models/";
@@ -101,7 +101,7 @@ namespace Vanth.EditorTools
             f.SetColor("_ColA", C(0.080f, 0.158f, 0.140f)); f.SetColor("_ColB", C(0.225f, 0.044f, 0.030f)); f.SetColor("_ColC", C(0.42f, 0.42f, 0.37f));
             f.SetVector("_A0", new Vector4(38.7f, 74.4f, 286.55f, 288.45f)); f.SetVector("_C0", new Vector4(38.7f, 74.4f, 286.45f, 286.55f)); f.SetVector("_C1", new Vector4(38.7f, 74.4f, 288.45f, 288.55f));
             f.SetVector("_A1", new Vector4(26.2f, 28.5f, 279f, 288.45f)); f.SetVector("_C2", new Vector4(26.1f, 26.2f, 279f, 288.55f)); f.SetVector("_C3", new Vector4(28.5f, 28.6f, 279f, 286.5f)); f.SetVector("_W1", new Vector4(42.6f, 44.7f, 275.7f, 276.6f));
-            f.SetVector("_B0", new Vector4(44.9f, 55.5f, 288.62f, 289.74f)); f.SetVector("_B1", new Vector4(44.9f, 50.7f, 284.5f, 285.45f)); f.SetVector("_W0", new Vector4(48.7f, 49.5f, 285.75f, 286.15f)); f.SetVector("_W2", new Vector4(30.7f, 31.5f, 293.3f, 293.7f)); f.SetVector("_D0", new Vector4(30.2f, 54.4f, 276.35f, 276.62f)); f.SetVector("_D1", new Vector4(34.2f, 35.2f, 292.5f, 293.3f));
+            f.SetVector("_B0", new Vector4(44.9f, 55.5f, 288.62f, 289.74f)); f.SetVector("_B1", new Vector4(44.9f, 50.7f, 284.5f, 285.45f)); f.SetVector("_W0", new Vector4(48.7f, 49.5f, 285.75f, 286.15f)); f.SetVector("_W2", new Vector4(33.6f, 34.5f, 292.6f, 293.0f)); f.SetVector("_D0", new Vector4(30.2f, 54.4f, 276.35f, 276.62f)); f.SetVector("_D1", new Vector4(34.2f, 35.2f, 292.5f, 293.3f));
             Concrete("Sta_wall", 0.88f, 1.35f, new Vector4(3.3f, 1.35f, 0.008f, -1.5f)); Concrete("Sta_wall2", 0.45f, 0f, new Vector4(3.3f, 1.35f, 0.008f, 0f));
             Concrete("Sta_ceil", 0.62f, 0f, new Vector4(3.3f, 1.5f, 0.006f, -1.5f), false, 0.3f); Concrete("Sta_pier", 0.74f, 0f, new Vector4(40f, 2.7f, 0.006f, 7f)); Concrete("Sta_board", 0.85f, 0f, new Vector4(60f, 60f, 0f, 30f), true, 0.45f);
             Concrete("Sta_pit", 0.40f, 0f, new Vector4(3f, 1.7f, 0.006f, -1.5f), false, 0.9f).SetVector("_Water", new Vector4(WaterLine, 286.3f, 0, 0)); Concrete("Sta_plain", 0.72f, 0f, new Vector4(2.68f, 1.35f, 0.008f, 0f), false, 0.4f); Concrete("Sta_coverc", 0.60f, 0f, new Vector4(40f, 40f, 0f, 7f), false, 0.7f);
@@ -129,6 +129,7 @@ namespace Vanth.EditorTools
             Lit("Sta_tube", C(0.8f, 0.8f, 0.78f), 0f, 0.8f, Tube * 95f); Lit("Sta_bulb", C(0.8f, 0.8f, 0.78f), 0f, 0.8f, new Color(1f, 0.90f, 0.72f) * 60f); Lit("Sta_tubeoff", C(0.42f, 0.42f, 0.40f), 0f, 0.8f);
             // the glass over the extinguisher's gauge
             var g = Lit("Sta_P_Extinguisher2", new Color(0.8f, 0.82f, 0.82f, 0.10f), 0f, 0.92f); Transparent(g);
+            PowerMaterials();
             // stains and stencils, projected
             void Dec(string n, string c, string nor, float blend) { var d = Asset(n, "Shader Graphs/Decal"); d.SetTexture("Base_Map", T(c)); if (nor != null) d.SetTexture("Normal_Map", T(nor)); d.SetFloat("Normal_Blend", blend); }
             Dec("Sta_D_Crack", "Sta_Crack_Color.png", "Sta_Crack_Normal.png", 0.8f); Dec("Sta_D_LeakA", "Sta_Leak_A.png", null, 0f); Dec("Sta_D_LeakB", "Sta_Leak_B.png", null, 0f); Dec("Sta_D_LeakC", "Sta_Leak_C.png", null, 0f); Dec("Sta_D_Stencil", "Sta_Stencil.png", null, 0f);
@@ -147,7 +148,7 @@ namespace Vanth.EditorTools
         {
             string p = Tex + name + ".png"; var i = (TextureImporter)AssetImporter.GetAtPath(p);
             if (!i.alphaIsTransparency || i.anisoLevel != 8 || i.textureCompression != TextureImporterCompression.Uncompressed) { i.alphaIsTransparency = true; i.anisoLevel = 8; i.mipmapEnabled = true; i.wrapMode = TextureWrapMode.Repeat; i.textureCompression = TextureImporterCompression.Uncompressed; i.SaveAndReimport(); }   // compressed, the empty cells kept a faint pattern
-            var m = Lit(name.Replace("Mesh", "mesh").Replace("Grate", "grate"), Color.white, 0.35f, 0.45f); m.SetTexture("_BaseMap", T(name + ".png")); m.SetTextureScale("_BaseMap", Vector2.one * tilesPerMeter); Transparent(m); m.SetFloat("_BlendModePreserveSpecular", 0f); m.DisableKeyword("_ALPHAPREMULTIPLY_ON"); m.SetFloat("_Cull", 0f); m.doubleSidedGI = true;   // no shine in the empty cells
+            var m = Lit(name.Replace("Mesh", "mesh").Replace("Grate", "grate").Replace("Chain", "chain"), Color.white, 0.35f, 0.45f); m.SetTexture("_BaseMap", T(name + ".png")); m.SetTextureScale("_BaseMap", Vector2.one * tilesPerMeter); Transparent(m); m.SetFloat("_BlendModePreserveSpecular", 0f); m.DisableKeyword("_ALPHAPREMULTIPLY_ON"); m.SetFloat("_Cull", 0f); m.doubleSidedGI = true;   // no shine in the empty cells
         }
         static void Transparent(Material g) { g.SetFloat("_Surface", 1f); g.SetFloat("_Blend", 0f); g.SetFloat("_ZWrite", 0f); g.SetOverrideTag("RenderType", "Transparent"); g.SetInt("_SrcBlend", 5); g.SetInt("_DstBlend", 10); g.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); g.renderQueue = 3000; }
 
@@ -250,7 +251,7 @@ namespace Vanth.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); world = new GameObject("MemoryStation").transform;
             RenderSettings.skybox = null; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.reflectionIntensity = 1f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.009f; RenderSettings.fogColor = new Color(0.030f, 0.034f, 0.032f).gamma;
-            Shell(); Rooms(); Services(); Equipment(); Doors(); Props(); Stains(); Lamps(); Probes(); Systems();
+            Shell(); Rooms(); Services(); Equipment(); Doors(); Props(); Power(); Stains(); Lamps(); PowerLamps(); Probes(); Systems(); Wire();
             EditorSceneManager.SaveScene(scene, ScenePath);
             var list = EditorBuildSettings.scenes.ToList(); if (!list.Exists(q => q.path == ScenePath)) { int at = list.FindIndex(q => q.path == PostArtifactSave.ScenePath); list.Insert(at < 0 ? list.Count : at + 1, new EditorBuildSettingsScene(ScenePath, true)); EditorBuildSettings.scenes = list.ToArray(); }
             return $"[station] built {ScenePath}: {Object.FindObjectsByType<MeshRenderer>().Length} renderers";
@@ -273,8 +274,8 @@ namespace Vanth.EditorTools
         static void Rooms()
         {
             Group("Rooms");
-            foreach (var (n, k) in new[] { ("Floor_South", 1f), ("Floor_Pump", 1f), ("Floor_Store", 0.7f), ("Floor_Bay", 0.5f), ("Floor_380", 0.4f), ("Lock_Walls", 1f), ("Lock_Ceiling", 0.6f), ("Corr_Walls", 1f), ("Corr_Ceiling", 0.6f), ("Corr_Beams", 0.8f), ("Corr_Drain", 0.3f),
-                ("Pump_Walls", 0.7f), ("Pump_Ceiling", 0.4f), ("Pump_Frame", 0.6f), ("Pit_Walls", 0.9f), ("Pit_Edge", 0.5f), ("Mouth_Frame", 1f), ("Store_Walls", 0.7f), ("Store_Ceiling", 0.4f), ("Bay_Walls", 0.5f), ("Bay_Ceiling", 0.3f), ("R380_Walls", 0.4f), ("R380_Ceiling", 0.25f), ("R380_Frame", 0.4f),
+            foreach (var (n, k) in new[] { ("Floor_South", 1f), ("Floor_Pump", 1f), ("Floor_Store", 0.7f), ("Floor_Bay", 0.5f), ("Floor_380", 0.8f), ("Lock_Walls", 1f), ("Lock_Ceiling", 0.6f), ("Corr_Walls", 1f), ("Corr_Ceiling", 0.6f), ("Corr_Beams", 0.8f), ("Corr_Drain", 0.3f),
+                ("Pump_Walls", 0.7f), ("Pump_Ceiling", 0.4f), ("Pump_Frame", 0.6f), ("Pit_Walls", 0.9f), ("Pit_Edge", 0.5f), ("Mouth_Frame", 1f), ("Store_Walls", 0.7f), ("Store_Ceiling", 0.4f), ("Bay_Walls", 0.5f), ("Bay_Ceiling", 0.3f), ("R380_Walls", 0.7f), ("R380_Ceiling", 0.4f), ("R380_Frame", 0.6f),
                 ("Steel_Guides", 0.8f), ("Block_Air1", 0.5f), ("Block_Air2", 0.5f) }) Put(n, 0, 0, 0, 0, Gi.Map, k);
             // the outer side of the door wall belongs to the chase's light: no baked light, no probes, just that scene's own ambient
             var outer = Put("Lock_Outer", 0, 0, 0, 0, Gi.None); outer.GetComponent<MeshRenderer>().lightProbeUsage = LightProbeUsage.Off;
@@ -309,7 +310,7 @@ namespace Vanth.EditorTools
             Vector3 foot = new Vector3(37.85f, -1.7f, 285.1f), top = new Vector3(39.15f, 0, 285.1f); Rung("Ladder_Up", new Vector3(38.45f, -0.15f, 285.1f), -1.7f, new Vector3(37.93f, -1.7f, 285.1f), new Vector3(37.93f, 0.05f, 285.1f), top); Rung("Ladder_Down", new Vector3(38.55f, 1.20f, 285.1f), 0f, new Vector3(37.93f, 0.05f, 285.1f), new Vector3(37.93f, -1.7f, 285.1f), foot);
             // store and Room 380
             Solid("StoreFloor", 46.5f, 54.5f, -0.5f, 0, 278.9f, 283); Solid("Store_W", 46.5f, 47, 0, 3, 278.9f, 284.2f); Solid("Store_E", 54, 54.5f, 0, 3, 278.9f, 284.2f); Solid("Store_S", 46.5f, 54.5f, 0, 3, 278.9f, 279.2f); Solid("Store_Top", 46.5f, 54.5f, 3, 3.4f, 278.9f, 284);
-            Solid("Floor380", 75.3f, 103, -0.5f, 0, 277, 298); Solid("E380", 102.4f, 103, 0, 6, 277, 298); Solid("S380", 75, 103, 0, 6, 277, 277.6f); Solid("N380", 75, 103, 0, 6, 297.4f, 298); Solid("Top380", 75, 103, 6, 6.5f, 277, 298); foreach (var x in new[] { 80.96f, 86.32f, 91.68f, 97.04f }) { Solid("Pier380", x - 0.32f, x + 0.32f, 0, 5.4f, 277.6f, 278); Solid("Pier380", x - 0.32f, x + 0.32f, 0, 5.4f, 297, 297.4f); }
+            Solid("Floor380", 75.3f, 103, -0.5f, 0, 277, 298); Solid("E380", 102.4f, 103, 0, 6, 277, 286.15f); Solid("E380", 102.4f, 103, 2.64f, 6, 286.15f, 288.85f); Solid("E380", 102.4f, 103, 0, 6, 288.85f, 291.6f); Solid("E380", 102.4f, 103, 0, 6, 295f, 298); Solid("S380", 75, 103, 0, 6, 277, 277.6f); Solid("N380", 75, 103, 0, 6, 297.4f, 298); Solid("Top380", 75, 103, 6, 6.5f, 277, 298); foreach (var x in new[] { 80.96f, 86.32f, 91.68f, 97.04f }) { Solid("Pier380", x - 0.32f, x + 0.32f, 0, 5.4f, 277.6f, 278); Solid("Pier380", x - 0.32f, x + 0.32f, 0, 5.4f, 297, 297.4f); }
         }
 
         // the runs that station_services.py laid out: pieces, colliders, and the thick runs that light probes must stay out of
@@ -441,9 +442,9 @@ namespace Vanth.EditorTools
         static void Lamps()
         {
             Group("Lamps");
-            foreach (var (x, z, state) in new[] { (46.9f, 286.95f, 2), (46.9f, 288.15f, 2), (49.8f, 286.95f, 2), (49.8f, 288.15f, 0), (52.7f, 286.95f, 0), (52.7f, 288.15f, 2), (55.6f, 286.95f, 2), (55.6f, 288.15f, 1), (58.7f, 286.95f, 2), (58.7f, 288.15f, 0), (64.5f, 286.95f, 2), (69.6f, 288.15f, 0) })
+            foreach (var (x, z, state) in new[] { (46.9f, 286.95f, 2), (46.9f, 288.15f, 2), (49.8f, 286.95f, 2), (49.8f, 288.15f, 0), (52.7f, 286.95f, 0), (52.7f, 288.15f, 2), (55.6f, 286.95f, 2), (55.6f, 288.15f, 1), (58.7f, 286.95f, 2), (58.7f, 288.15f, 3), (64.5f, 286.95f, 2), (69.6f, 288.15f, 3) })
             {
-                Put(state == 2 ? "Batten_On" : state == 1 ? "Batten_Half" : "Batten_Off", x, 2.92f, z, 0, Gi.None); if (state == 0) continue; float k = LampPower * (state == 2 ? 1f : 0.55f);
+                var fit = Put(state >= 2 ? "Batten_On" : state == 1 ? "Batten_Half" : "Batten_Off", x, 2.92f, z, 0, Gi.None); if (state == 3) Relit(fit); if (state == 0 || state == 3) continue; float k = LampPower * (state == 2 ? 1f : 0.55f);
                 Area("Lamp_Down", new Vector3(x, 2.915f, z), Vector3.down, Vector3.forward, 1.42f, 0.17f, Tube, k); foreach (var s in new[] { -1f, 1f }) Area("Lamp_Side", new Vector3(x, 2.935f, z + s * 0.13f), Vector3.forward * s, Vector3.up, 1.42f, 0.085f, Tube, k);
             }
             // the other rooms: height of the tubes, kind of fitting (its rods reach the ceiling), power relative to the gallery
@@ -459,7 +460,7 @@ namespace Vanth.EditorTools
             var sick = Put("Batten_On_H", 33f, 3.85f, 293f, 0, Gi.None); GameObjectUtility.SetStaticEditorFlags(sick, 0); var tl = new GameObject("Light").AddComponent<Light>(); tl.transform.SetParent(sick.transform, false); tl.transform.localPosition = new Vector3(0, -0.12f, 0); tl.type = LightType.Point; tl.range = 7.5f; tl.intensity = 3.2f; tl.color = Tube; tl.shadows = LightShadows.None; tl.lightmapBakeType = LightmapBakeType.Realtime;
             var tf = sick.AddComponent<TubeFlicker>(); tf.lamp = tl; tf.tube = sick.GetComponent<MeshRenderer>(); tf.slot = System.Array.FindIndex(tf.tube.sharedMaterials, q => q && q.name == "Sta_tube");
             Batten(50.5f, 2.70f, 281.6f, "Batten_On_S", 1f); Batten(58.2f, 3.30f, 292f, "Batten_Half_S", 0.5f);
-            foreach (var (x, z, p) in new[] { (81f, 283.4f, 1f), (81f, 291.6f, 1f), (89f, 283.4f, 1f), (89f, 291.6f, 0f), (97f, 283.4f, 0f), (97f, 291.6f, 1f) }) Batten(x, 4.32f, z, p == 0f ? "Batten_Off" : "Batten_On", p * HallPower * 1.7f);
+            foreach (var (x, z, p) in new[] { (81f, 283.4f, 1f), (81f, 291.6f, 1f), (89f, 283.4f, 1f), (89f, 291.6f, 0f), (97f, 283.4f, 0f), (97f, 291.6f, 1f) }) Batten(x, 4.32f, z, p == 0f ? "Batten_Off" : "Batten_On", p * HallPower * 2.4f);
             // guarded lamps on the corridor walls (two are dead) and in the pit
             void Guarded(float x, float y, float z, float s, bool on, float power)
             {
@@ -494,10 +495,10 @@ namespace Vanth.EditorTools
                 for (int i = 0; i <= nx; i++) for (int j = 0; j <= nz; j++) foreach (var y in ys) { var p = new Vector3(Mathf.Lerp(x0, x1, i / (float)nx), y, Mathf.Lerp(z0, z1, j / (float)nz)); if (!solid.Any(b => b.Contains(p))) at.Add(p); }
             }
             Room(54.9f, 61.2f, 270.9f, 276.7f, 1.5f, low); Room(56.4f, 59.6f, 269.8f, 270.4f, 1.6f, new[] { 0.3f, 1.6f, 3f }); Room(26.3f, 54.3f, 273.15f, 276.4f, 1.55f, low); Room(30.6f, 61.2f, 276.84f, 276.84f, 1.5f, low); Room(26.4f, 29.8f, 277.4f, 278.75f, 1.4f, new[] { 0.25f, 1.1f, 2f, 2.8f });
-            Room(22.4f, 43.7f, 279.5f, 296.6f, 1.7f, new[] { 0.25f, 1.1f, 2f, 3.2f, 4.4f, 6.2f }, Box(24.9f, 29.7f, -1, 3, 293.3f, 295.8f), Box(32.6f, 38.2f, -1, 3, 293.3f, 295.8f), Box(30.9f, 43.3f, -1, 2.6f, 279.2f, 281.4f), Box(21.9f, 23.4f, -1, 2.3f, 289.4f, 296.1f));
+            Room(22.4f, 43.7f, 279.5f, 296.6f, 1.7f, new[] { 0.25f, 1.1f, 2f, 3.2f, 4.4f, 6.2f }, Box(24.9f, 29.7f, -1, 3, 293.3f, 295.8f), Box(32.6f, 38.2f, -1, 3, 293.3f, 295.8f), Box(30.9f, 43.3f, -1, 2.6f, 279.2f, 281.4f), Box(21.9f, 23.4f, -1, 2.3f, 289.4f, 296.1f), Box(29.5f, 32.8f, -1, 3, 292.95f, 295.7f));
             Room(29.8f, 38.2f, 284.3f, 285.9f, 1.6f, new[] { -1.3f, -0.6f }); Room(29.8f, 38.2f, 286.8f, 288f, 1.6f, new[] { -1.4f, -0.5f }); Room(29.8f, 38.2f, 290.5f, 290.7f, 1.6f, new[] { -1.4f, -0.6f }); foreach (var x in new[] { 31.6f, 33.9f, 36.3f, 38.2f }) Room(x, x + 0.1f, 288.5f, 289.6f, 1.1f, new[] { -1.4f, -0.6f });
             Room(47.3f, 53.7f, 279.5f, 283.7f, 1.5f, new[] { 0.25f, 1.1f, 2f, 2.7f }); Room(56f, 59.6f, 291.2f, 295.7f, 1.6f, new[] { 0.25f, 1.1f, 2.2f, 3.3f }, Box(56.35f, 57.55f, -1, 2, 292.4f, 294.4f), Box(58.05f, 59.25f, -1, 2, 292.4f, 294.4f));
-            Room(75.9f, 102f, 278.2f, 296.8f, 3f, new[] { 0.25f, 1.3f, 2.6f, 4.2f, 5.7f });
+            PowerProbes(at);
             var g = new GameObject("LightProbes").AddComponent<LightProbeGroup>(); g.transform.SetParent(group, false); Physics.SyncTransforms();
             // a run ends at a wall: its last probe would sit in the crack behind the seal and hold no light, or that of the next room
             Vector3 Off(Vector3 p) { foreach (var d in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back }) if (Physics.Raycast(p, d, out var h, 0.3f, ~0, QueryTriggerInteraction.Ignore)) p -= d * (0.3f - h.distance); return p; }
@@ -509,7 +510,7 @@ namespace Vanth.EditorTools
             Refl("GalleryHigh", new Vector3(51.2f, 3.45f, 288.2f), new Vector3(44.5f, -0.05f, 284.5f), new Vector3(61.2f, 4.62f, 290.5f), 1, 0.45f); Refl("HallHigh", new Vector3(67.1f, 3.45f, 288.2f), new Vector3(60.8f, -0.05f, 283.5f), new Vector3(75.05f, 4.62f, 291.5f), 1, 0.45f);
             Refl("Lock", new Vector3(58f, 1.6f, 274.4f), new Vector3(54.6f, -0.02f, 270.5f), new Vector3(61.5f, 3.6f, 277f), 1, 0.3f, 256); Refl("CorridorE", new Vector3(48f, 1.5f, 274.9f), new Vector3(41.5f, -0.02f, 272.8f), new Vector3(54.7f, 3.5f, 277f), 1, 0.45f); Refl("CorridorW", new Vector3(33.5f, 1.5f, 274.9f), new Vector3(26f, -0.02f, 272.8f), new Vector3(41.5f, 3.5f, 278.6f), 1, 0.45f);
             Refl("PumpLow", new Vector3(33f, 1.7f, 283.2f), new Vector3(22f, -0.02f, 279f), new Vector3(44.1f, 3.87f, 297f), 2, 0.45f, 512, true); Refl("PumpHigh", new Vector3(34f, 4.4f, 288.9f), new Vector3(22f, -0.05f, 279f), new Vector3(44.1f, 6.5f, 297f), 1, 0.45f); Refl("Pit", new Vector3(34f, -0.65f, 285.3f), new Vector3(29.5f, -1.72f, 284f), new Vector3(38.5f, -0.06f, 291f), 3, 0.3f, 256, true);
-            Refl("Store", new Vector3(50.5f, 1.4f, 281.6f), new Vector3(47f, -0.02f, 279.2f), new Vector3(54f, 3f, 284.05f), 1, 0.2f, 256); Refl("Room380", new Vector3(89f, 1.7f, 287.5f), new Vector3(75.5f, -0.02f, 277.6f), new Vector3(102.4f, 6f, 297.4f), 1, 0.45f, 256);
+            Refl("Store", new Vector3(50.5f, 1.4f, 281.6f), new Vector3(47f, -0.02f, 279.2f), new Vector3(54f, 3f, 284.05f), 1, 0.2f, 256); Refl("Room380", new Vector3(89f, 1.7f, 287.5f), new Vector3(75.5f, -0.02f, 277.6f), new Vector3(102.4f, 6f, 297.4f), 1, 0.45f, 512); Refl("Office", new Vector3(79.4f, 1.55f, 295.2f), new Vector3(75.6f, -0.02f, 292.6f), new Vector3(82.8f, 2.9f, 297.4f), 2, 0.25f, 256, true); Refl("Lift", new Vector3(104.2f, 1.3f, 287.5f), new Vector3(102.93f, -0.02f, 286.2f), new Vector3(105.38f, 2.42f, 288.8f), 3, 0.12f, 128); Refl("Stairs", new Vector3(104.6f, 1.6f, 292.6f), new Vector3(102.74f, -3.4f, 291.4f), new Vector3(108.5f, 6.2f, 295.2f), 2, 0.15f, 128);
         }
 
         static void Systems()
@@ -528,8 +529,8 @@ namespace Vanth.EditorTools
             var it = cam.gameObject.AddComponent<Interactor>(); it.cam = cam; systems.AddComponent<StationPreview>().interactor = it;
             var root = world.gameObject.AddComponent<StationRoot>(); root.preview = preview; root.steelDoor = steelDoor; root.doors = doors; root.lockRoom = LockRoom; root.room380 = Room380; root.volume = v; root.fogColor = RenderSettings.fogColor; root.fogDensity = RenderSettings.fogDensity; root.cameraRenderer = 4; root.heldAmber = AssetDatabase.LoadAssetAtPath<Material>(Mats + "Sta_amber.mat");
             // how the player moves and sounds in here, and only in here
-            var feel = new GameObject("StationPlayer"); feel.transform.SetParent(world, false); var sp = feel.AddComponent<StationPlayer>(); sp.inside = Box(21.5f, 103f, -3f, 8f, LockRoom.min.z, 298f); sp.sign = sign;
-            var st = feel.AddComponent<StationFootsteps>(); st.station = sp; StationSound.Wire(doors, storeDoor, st); st.wetArea = new Rect(21.5f, 270f, 40.5f, 28f); st.wetMap = StationSound.WetMap(st.wetArea);
+            var feel = new GameObject("StationPlayer"); feel.transform.SetParent(world, false); var sp = feel.AddComponent<StationPlayer>(); sp.inside = Box(21.5f, 106f, -3f, 8f, LockRoom.min.z, 298f); sp.sign = sign;
+            var st = feel.AddComponent<StationFootsteps>(); st.station = sp; StationSound.Wire(doors, storeDoor, st); st.wetArea = new Rect(21.5f, 270f, 81f, 28f); st.wetMap = StationSound.WetMap(st.wetArea);
         }
         static Material Find(string name) => AssetDatabase.FindAssets(name + " t:Material").Select(id => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(id))).FirstOrDefault(m => m && m.name == name);
 
@@ -548,7 +549,7 @@ namespace Vanth.EditorTools
         /// and 30 cm across. The materials of those pieces read it (StationSurface), so the light has no step from one piece to the next.
         public static string RunLight()
         {
-            if (!LightmapSettings.lightProbes || LightmapSettings.lightProbes.count == 0) return "[station] no probes"; const int X = 99, Y = 9, Z = 89; var min = new Vector3(22f, 2.55f, 270.5f); var size = new Vector3(54f, 3.9f, 26.6f);
+            if (!LightmapSettings.lightProbes || LightmapSettings.lightProbes.count == 0) return "[station] no probes"; const int X = 147, Y = 9, Z = 89; var min = new Vector3(22f, 2.55f, 270.5f); var size = new Vector3(54f * X / 99f, 3.9f, 26.6f);      // to the lift wall of Room 380
             var runsOf = Object.FindObjectsByType<Transform>().Where(t => t.name == "LightFrom" && t.gameObject.scene.path == ScenePath).Select(t => { var b = t.parent.GetComponentInChildren<Renderer>().bounds; return (at: t.position, b, bend: t.parent.name.StartsWith("TrayBend_"), alongX: b.size.x >= b.size.z); }).ToArray(); if (runsOf.Length == 0) return "[station] no runs";
             var px = new[] { new Color[X * Y * Z], new Color[X * Y * Z], new Color[X * Y * Z] };
             for (int z = 0; z < Z; z++) for (int y = 0; y < Y; y++) for (int x = 0; x < X; x++)

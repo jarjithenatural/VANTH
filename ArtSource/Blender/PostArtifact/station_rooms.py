@@ -3,12 +3,13 @@
 Rooms are in world metres (x = Unity x, y = Unity z):
    lock        54.6..61.5 x 270.6..277    3.6 m      corridor   26..54.6 x 272.8..277   3.5 m      pump hall  22..44 x 279..297  6.5 m, pit 29.5..38.5 x 284..291, 1.7 m deep
    store       47..54 x 279.2..284        3.0 m      transformers 55.8..59.8 x 290.9..296 3.6 m    Room 380   75.6..102.4 x 277.6..297.4  6 m
+   Room 380 has two openings in its east wall: the service lift (LIFT) and the fenced stairs (STAIR). What stands in and behind them comes from station_lift.py and station_extra.py
 Names beginning with Block_ are plain stand-ins in the right size and place; the real machines replace them later."""
 import sys,os,math,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np; from mathutils import Vector as V
 import station_parts as S, station_equip as E; from stkit import *
 OUT=S.OUT; TEX=S.ROOT+'/Assets/PostArtifact/Station/Textures'; t0=time.time(); PI=math.pi
-DOOR=(56.,60.,0.,3.3); PASS=(26.6,29.9,0.,3.); MOUTH=(284.8,290.2,0.,2.9); STORE=(51.75,53.65,0.,2.3); BAY=(56.,59.2,0.,3.); D380=(286.78,288.22,0.,2.42); PIT=(29.5,38.5,284.,291.); ZP=-1.7
+DOOR=(56.,60.,0.,3.3); PASS=(26.6,29.9,0.,3.); MOUTH=(284.8,290.2,0.,2.9); STORE=(51.75,53.65,0.,2.3); BAY=(56.,59.2,0.,3.); D380=(286.78,288.22,0.,2.42); LIFT=(286.15,288.85,0.,2.64); STAIR=(291.6,295.,0.,3.1); PIT=(29.5,38.5,284.,291.); ZP=-1.7
 def shells():
     L=[]
     def new(n): L.append(Mod(n)); return L[-1]
@@ -41,7 +42,7 @@ def shells():
     # ---- cleaner's store, transformer bay, Room 380
     m=new('Store_Walls'); face(m,'x',47,1,279.2,284,0,3,'wall'); face(m,'x',54,-1,279.2,284,0,3,'wall'); face(m,'y',279.2,1,47,54,0,3,'wall'); face(m,'y',284,-1,47,54,0,3,'wall',[STORE]); reveal(m,'y',284,284.2,STORE,'wall'); m=new('Store_Ceiling'); plan(m,3,-1,[(47,54,279.2,284)],'ceil')
     m=new('Bay_Walls'); face(m,'x',55.8,1,290.9,296,0,3.6,'wall2'); face(m,'x',59.8,-1,290.9,296,0,3.6,'wall2'); face(m,'y',296,-1,55.8,59.8,0,3.6,'wall2'); face(m,'y',290.9,1,55.8,59.8,0,3.6,'wall2',[BAY]); reveal(m,'y',290.5,290.9,BAY,'wall2'); m=new('Bay_Ceiling'); plan(m,3.6,-1,[(55.8,59.8,290.9,296)],'ceil')
-    m=new('R380_Walls'); face(m,'x',75.6,1,277.6,297.4,0,6,'plain',[D380]); face(m,'x',102.4,-1,277.6,297.4,0,6,'plain'); face(m,'y',277.6,1,75.6,102.4,0,6,'plain'); face(m,'y',297.4,-1,75.6,102.4,0,6,'plain'); m=new('R380_Ceiling'); plan(m,6,-1,[(75.6,102.4,277.6,297.4)],'ceil',step=4)
+    m=new('R380_Walls'); face(m,'x',75.6,1,277.6,297.4,0,6,'plain',[D380]); face(m,'x',102.4,-1,277.6,297.4,0,6,'plain',[LIFT,STAIR]); reveal(m,'x',102.4,102.74,LIFT,'plain'); face(m,'y',277.6,1,75.6,102.4,0,6,'plain'); face(m,'y',297.4,-1,75.6,102.4,0,6,'plain'); m=new('R380_Ceiling'); plan(m,6,-1,[(75.6,102.4,277.6,297.4)],'ceil',step=4)
     m=new('R380_Frame')
     for x in (80.96,86.32,91.68,97.04):
         m.box(x-.25,x+.25,277.6,297.4,5.4,6,'plain',.028,'+z-y+y')
