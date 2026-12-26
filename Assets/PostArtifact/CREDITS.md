@@ -71,3 +71,14 @@ The power chain and Room 380, each a 4K set with its own maps, modelled, weather
 Sta_Twin (drive between the two tanks), Sta_Stand (control stand, transfer switch, control desk), Sta_Gen (motor generator set),
 Sta_Lift (service lift), Sta_Work (shelves, files, binders, papers, cabinets, benches, terminal, office walls). Sta_Paper: every gauge,
 label, document and screen, drawn by `station_paper.py`. Sta_Extra: conduits, stairs, chain-link fence (Sta_Chain), hoist, battery lamps.
+
+## The television in Room 380 (`Broadcast`, Sta_TV)
+
+The channel "Civic 9", its logo, maps, headlines, script, melody and the television itself are made for this project
+(`ArtSource/Broadcast`, `ArtSource/Blender/PostArtifact/station_tv.py`). Nobody in the film is a real person.
+
+| Part | Source | Licence, notes |
+|---|---|---|
+| Newsreader (1 picture, 2 clips), 6 news photographs | generated with Higgsfield (Soul 2.0; MiniMax Hailuo 2.3 Fast), free registration credits, 2026-12-26; cropped, retouched and re-timed | Terms of use, section 4.4, read 2026-12-26: commercial use of outputs is not restricted. Some third-party pages say it needs a paid plan. AI-generated: a store that asks about AI content has to be told |
+| Voice | Kokoro-82M, voice bf_emma, run on this PC | Apache 2.0, https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX. AI-generated |
+| Lettering in the film | Inter (the copy that comes with Blender) | SIL Open Font License 1.1 |

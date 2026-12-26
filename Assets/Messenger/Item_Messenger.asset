@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87cdf9e2344a9bb4cbb5a061eaf267a2, type: 3}
+  m_Name: Item_Messenger
+  m_EditorClassIdentifier: Assembly-CSharp::Vanth.Carry.ItemDefinition
+  id: messenger
+  nameEnglish: field terminal
+  nameGeorgian: "\u10E1\u10D0\u10D5\u10D4\u10DA\u10D4 \u10E2\u10D4\u10E0\u10DB\u10D8\u10DC\u10D0\u10DA\u10D8"
+  icon: {fileID: 2800000, guid: a40e2faf530289c4a963e617aa3ae599, type: 3}
+  held: {fileID: 3711625244384394454, guid: 72b80df2ea6d342478ac28ad321b2a1a, type: 3}

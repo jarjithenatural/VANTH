@@ -129,7 +129,7 @@ namespace Vanth.EditorTools
             Lit("Sta_tube", C(0.8f, 0.8f, 0.78f), 0f, 0.8f, Tube * 95f); Lit("Sta_bulb", C(0.8f, 0.8f, 0.78f), 0f, 0.8f, new Color(1f, 0.90f, 0.72f) * 60f); Lit("Sta_tubeoff", C(0.42f, 0.42f, 0.40f), 0f, 0.8f);
             // the glass over the extinguisher's gauge
             var g = Lit("Sta_P_Extinguisher2", new Color(0.8f, 0.82f, 0.82f, 0.10f), 0f, 0.92f); Transparent(g);
-            PowerMaterials();
+            PowerMaterials(); TelevisionMaterial();
             // stains and stencils, projected
             void Dec(string n, string c, string nor, float blend) { var d = Asset(n, "Shader Graphs/Decal"); d.SetTexture("Base_Map", T(c)); if (nor != null) d.SetTexture("Normal_Map", T(nor)); d.SetFloat("Normal_Blend", blend); }
             Dec("Sta_D_Crack", "Sta_Crack_Color.png", "Sta_Crack_Normal.png", 0.8f); Dec("Sta_D_LeakA", "Sta_Leak_A.png", null, 0f); Dec("Sta_D_LeakB", "Sta_Leak_B.png", null, 0f); Dec("Sta_D_LeakC", "Sta_Leak_C.png", null, 0f); Dec("Sta_D_Stencil", "Sta_Stencil.png", null, 0f);
@@ -251,7 +251,7 @@ namespace Vanth.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); world = new GameObject("MemoryStation").transform;
             RenderSettings.skybox = null; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.reflectionIntensity = 1f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.009f; RenderSettings.fogColor = new Color(0.030f, 0.034f, 0.032f).gamma;
-            Shell(); Rooms(); Services(); Equipment(); Doors(); Props(); Power(); Stains(); Lamps(); PowerLamps(); Probes(); Systems(); Wire();
+            Shell(); Rooms(); Services(); Equipment(); Doors(); Props(); Power(); HangTelevision(); MessengerAssets(); PlaceMessenger(); LoosenChairs(); Stains(); Lamps(); PowerLamps(); Probes(); Systems(); Wire();
             EditorSceneManager.SaveScene(scene, ScenePath);
             var list = EditorBuildSettings.scenes.ToList(); if (!list.Exists(q => q.path == ScenePath)) { int at = list.FindIndex(q => q.path == PostArtifactSave.ScenePath); list.Insert(at < 0 ? list.Count : at + 1, new EditorBuildSettingsScene(ScenePath, true)); EditorBuildSettings.scenes = list.ToArray(); }
             return $"[station] built {ScenePath}: {Object.FindObjectsByType<MeshRenderer>().Length} renderers";

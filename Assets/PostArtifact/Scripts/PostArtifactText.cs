@@ -16,6 +16,14 @@ namespace Vanth.PostArtifact
             ["act.adjust"] = ("hold to adjust", "გეჭიროს და არეგულირე"),
             ["act.switch"] = ("switch over", "გადართე"),
             ["act.call"] = ("call", "გამოიძახე"),
+            ["act.take"] = ("take", "აიღე"),
+            ["msg.read"] = ("read", "წაიკითხე"),
+            ["msg.rmb"] = ("right mouse", "მარჯვენა ღილაკი"),
+            ["msg.choose"] = ("choose", "აირჩიე"),
+            ["msg.send"] = ("send", "გაგზავნე"),
+            ["msg.write"] = ("write", "დაწერე"),
+            ["msg.back"] = ("back", "უკან"),
+            ["msg.lower"] = ("lower", "დაუშვი"),
         };
         /// <summary>The verb of something you can use: ours if we have it, otherwise the game's own.</summary>
         public static string Verb(string key) => table.ContainsKey(key) ? T(key) : Loc.T(key);

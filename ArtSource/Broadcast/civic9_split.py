@@ -1,0 +1,4 @@
+"""Takes the newsreader clips apart into pictures.   blender -b --factory-startup --python civic9_split.py -- <folder> <work folder> <clip name> <short name>"""
+import bpy, sys, os
+D, W, n, k = sys.argv[sys.argv.index('--') + 1:]; os.makedirs(W + '/clip', exist_ok=True); s = bpy.context.scene; c = bpy.data.movieclips.load(f'{D}/{n}.mp4'); e = s.sequence_editor_create(); m = e.strips.new_movie('m', f'{D}/{n}.mp4', 1, 1)
+s.render.resolution_x, s.render.resolution_y = c.size; s.render.resolution_percentage = 100; s.view_settings.view_transform = 'Standard'; s.render.image_settings.file_format = 'JPEG'; s.render.image_settings.quality = 98; s.frame_start, s.frame_end = 1, c.frame_duration; s.render.filepath = f'{W}/clip/{k}_###'; bpy.ops.render.render(animation=True); print('##', n, c.frame_duration)

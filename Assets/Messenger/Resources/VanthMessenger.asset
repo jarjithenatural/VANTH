@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1aec4923d621e7448921e60f11ecdf04, type: 3}
+  m_Name: VanthMessenger
+  m_EditorClassIdentifier: Assembly-CSharp::Vanth.Messaging.MessengerSettings
+  talks:
+  - {fileID: 4900000, guid: 241a4da07dbb9754cb92499237545ba6, type: 3}
+  item: {fileID: 11400000, guid: a503cabd741841b4ca0a9d30b0b9b2f4, type: 2}
+  ring: {fileID: 8300000, guid: e3e75af38e780c74cbe421c37549eba5, type: 3}
+  buzz: {fileID: 8300000, guid: cfacd737430e0954cad408f6967d9a2b, type: 3}
+  message: {fileID: 8300000, guid: 852f1f009379e414389b4cb7e211b134, type: 3}
+  send: {fileID: 8300000, guid: d9387f79cf1c61d488f3d1734146ae2e, type: 3}
+  key: {fileID: 8300000, guid: f2a7a3af9733a1742b9a61e80773e072, type: 3}
+  take: {fileID: 8300000, guid: 0f1c99513c89fd842ac5cdb6a03864b4, type: 3}
+  output: {fileID: 4803883651600143869, guid: c499509398275d74eb4d755b6a007c0a, type: 2}
+  ringVolume: 0.62
+  lettersPerSecond: 34

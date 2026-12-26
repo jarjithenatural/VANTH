@@ -13,7 +13,7 @@ using Vanth.PostArtifact;
 public static class StationTest
 {
     const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-    static async Task Frame() { int f = Time.frameCount; while (Time.frameCount == f) await Task.Yield(); }
+    static async Task Frame() { int f = Time.frameCount; while (Time.frameCount == f) { if (!Application.isPlaying) throw new System.OperationCanceledException("the game was stopped"); await Task.Yield(); } }
 
     // ---- edit mode: surfaces of two objects lying in the same plane (they would flicker). Far versions are switched off meanwhile.
     public static string Overlaps()

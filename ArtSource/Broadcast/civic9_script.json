@@ -1,0 +1,17 @@
+{
+ "voice": [
+  {"id": "01_hello",     "say": "Good evening. This is Civic Nine. The city remains under emergency rules tonight."},
+  {"id": "02_weapon",    "say": "The Office of Public Health says the contamination in the eastern districts was caused by a weapon. It has not said which one, or who used it."},
+  {"id": "03_east",      "say": "The eastern districts stay closed. Weir Bridge and the ring road are open to emergency vehicles only. Please do not try to collect relatives yourself."},
+  {"id": "04_advice",    "say": "If you are at home, stay there. Keep your windows shut. Do not touch vehicles or belongings that were left behind."},
+  {"id": "05_shelters",  "say": "Three shelters are open tonight. Northgate School. The sports hall on Harrow Street. And the lower level of Central Station. Bring documents, medicine, and warm clothes."},
+  {"id": "06_statement", "say": "In a statement, the Office called the situation stable. One hour earlier, it had asked hospitals to prepare more beds."},
+  {"id": "07_answer",    "say": "We asked how many people are affected. We have not received an answer.", "pace": 0.96},
+  {"id": "08_weather",   "say": "The weather. Light rain overnight, clearing by morning. Four degrees. Wind from the east."},
+  {"id": "09_transport", "say": "Trams two and seven run every twenty minutes. Water pressure will be low in the west until Thursday, while a pump is replaced."},
+  {"id": "10_prices",    "say": "Food prices rose three percent last month. The winter market is postponed. Tickets remain valid."},
+  {"id": "11_football",  "say": "In football, Rovers beat Harbour by two goals to one. The match was played without spectators."},
+  {"id": "12_goodbye",   "say": "Those are the headlines. The next bulletin is at ten.", "pace": 0.97},
+  {"id": "13_alone",     "say": "If you are watching alone, please call someone.", "pace": 0.92}
+ ]
+}

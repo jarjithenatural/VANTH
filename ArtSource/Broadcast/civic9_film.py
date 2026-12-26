@@ -1,0 +1,6 @@
+"""Pictures and sound become a film.   blender -b --factory-startup --python civic9_film.py -- <folder with 00000.jpg …> <sound.wav> <out.mp4> <crf>"""
+import bpy, sys, os
+D, S, O, Q = sys.argv[sys.argv.index('--') + 1:]; s = bpy.context.scene; e = s.sequence_editor_create(); fs = sorted(x for x in os.listdir(D) if x.endswith('.jpg'))
+s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1920, 1080, 100; s.render.fps, s.render.fps_base = 25, 1; s.view_settings.view_transform = 'Standard'; s.sequencer_colorspace_settings.name = 'sRGB'
+i = e.strips.new_image('i', f'{D}/{fs[0]}', 1, 1); [i.elements.append(f) for f in fs[1:]]; i.frame_final_duration = len(fs); e.strips.new_sound('s', S, 2, 1); s.frame_start, s.frame_end = 1, len(fs)
+r = s.render; r.image_settings.media_type = 'VIDEO'; r.image_settings.file_format = 'FFMPEG'; f = r.ffmpeg; f.format = 'MPEG4'; f.codec = 'H264'; f.constant_rate_factor = Q; f.ffmpeg_preset = 'GOOD'; f.gopsize = 50; f.use_max_b_frames = True; f.max_b_frames = 2; f.audio_codec = 'AAC'; f.audio_bitrate = 160; f.audio_mixrate = 48000; f.audio_channels = 'STEREO'; r.filepath = O; bpy.ops.render.render(animation=True); print('##', len(fs), os.path.getsize(O) // 1024, 'KB')
