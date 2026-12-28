@@ -73,7 +73,7 @@ namespace Vanth.Messaging
         void Head(Messenger m, float t)
         {
             for (int i = 0; i < 5; i++) { int h = 2 + i; bool here = i < 3 + (Mathf.PerlinNoise(t * 0.35f, 4.2f) > 0.55f ? 1 : 0); Screen.Fill(5 + i * 3, 15 - h, 2, h, here ? Soft : Faint); }
-            string who = m.Log.Count > 0 ? "NICO" : ""; Screen.Text(80 - who.Length * 3, 8, who, Soft); Screen.Frame(140, 9, 14, 6, Soft); Screen.Fill(154, 11, 1, 2, Soft); Screen.Fill(142, 11, 6, 2, Soft); Screen.Fill(0, 18, DotScreen.W, 1, Dim);
+            string who = m.Log.Count > 0 ? "NICK" : ""; Screen.Text(80 - who.Length * 3, 8, who, Soft); Screen.Frame(140, 9, 14, 6, Soft); Screen.Fill(154, 11, 1, 2, Soft); Screen.Fill(142, 11, 6, 2, Soft); Screen.Fill(0, 18, DotScreen.W, 1, Dim);
         }
 
         /// <summary>Something has come in and nobody has looked: a letter, large enough to be seen from across the desk.</summary>

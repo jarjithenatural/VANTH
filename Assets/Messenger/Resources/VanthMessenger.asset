@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Vanth.Messaging.MessengerSettings
   talks:
   - {fileID: 4900000, guid: 241a4da07dbb9754cb92499237545ba6, type: 3}
+  - {fileID: 4900000, guid: 979fb53bbaed86f4cb8ba606893fc0a4, type: 3}
+  - {fileID: 4900000, guid: b00a3a18f8248154b856bfbb34f594ea, type: 3}
+  - {fileID: 4900000, guid: a1ffdffee4ce9f6448e8005a62c8d2b2, type: 3}
   item: {fileID: 11400000, guid: a503cabd741841b4ca0a9d30b0b9b2f4, type: 2}
   ring: {fileID: 8300000, guid: e3e75af38e780c74cbe421c37549eba5, type: 3}
   buzz: {fileID: 8300000, guid: cfacd737430e0954cad408f6967d9a2b, type: 3}

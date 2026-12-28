@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87cdf9e2344a9bb4cbb5a061eaf267a2, type: 3}
+  m_Name: Item_Vaccine
+  m_EditorClassIdentifier: Assembly-CSharp::Vanth.Carry.ItemDefinition
+  id: vaccine
+  nameEnglish: vaccine
+  nameGeorgian: "\u10D5\u10D0\u10E5\u10EA\u10D8\u10DC\u10D0"
+  icon: {fileID: 2800000, guid: 14303dfe7cb254840b13800de889c7ee, type: 3}
+  held: {fileID: 3016110019449504068, guid: 8668b90320180004aa3682ad99ff568c, type: 3}

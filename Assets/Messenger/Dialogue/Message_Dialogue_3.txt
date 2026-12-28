@@ -1,0 +1,14 @@
+# Messages 3: Nick and Noah, in the offices (wing B). Drafts of 28 December 2026: the owner has not approved the words yet.
+# Second version: nobody mentions a creature any more, because there is none in this building.
+
+< anything
+> not yet. its too quiet | only offices so far | nobody. just papers
+
+wait 7.0
+< it wont be in the offices
+wait 3.0
+< go further in. somewhere cold
+> ok. going on | how far | its bigger than it looks
+
+wait 8.0
+< just keep going

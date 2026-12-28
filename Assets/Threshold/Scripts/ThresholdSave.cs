@@ -58,7 +58,7 @@ namespace Vanth.Threshold
         }
 
         /// <summary>Where "Continue" leads once the Citadel has been entered: here once its first stage is done.</summary>
-        public static string ContinueScene =>
+        public static string ContinueScene => Vanth.Health.HealthSave.HasProgress ? Vanth.Health.HealthStage.SceneName :
             (HasProgress || CitadelSave.Has(CitadelSave.Flag.StageDone)) && Application.CanStreamedLevelBeLoaded(SceneName)
                 ? SceneName : CitadelSave.SceneName;
     }

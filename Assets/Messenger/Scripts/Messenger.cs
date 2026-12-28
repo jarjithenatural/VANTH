@@ -20,7 +20,7 @@ namespace Vanth.Messaging
     public class Messenger : MonoBehaviour
     {
         const string P = "VANTH.Messages.";
-        /// <summary>Raised once when Nico says that he is at the hospital: what the last chase waits for.</summary>
+        /// <summary>Raised once when Nick says that he is at the hospital: what the last chase waits for.</summary>
         public const string AtHospital = "nico.at.hospital";
 
         public struct Line { public bool mine; public string text; public float at; }
@@ -36,7 +36,7 @@ namespace Vanth.Messaging
         /// <summary>Three answers when one is wanted, otherwise null.</summary>
         public string[] Answers { get; private set; }
         public bool Finished => script != null && step >= script.steps.Count;
-        /// <summary>Nico is writing (the dots on the screen).</summary>
+        /// <summary>Nick is writing (the dots on the screen).</summary>
         public bool Writing { get; private set; }
         public int Unread { get; private set; }
         public bool Ringing { get; private set; }
@@ -169,10 +169,13 @@ namespace Vanth.Messaging
             PlayerPrefs.SetString(P + "Talk", scriptName); PlayerPrefs.SetInt(P + "Step", step); PlayerPrefs.SetString(P + "Log", b.ToString()); PlayerPrefs.SetString(P + "Signals", string.Join(",", signals)); PlayerPrefs.SetInt(P + "Unread", Unread); PlayerPrefs.Save();
         }
 
+        /// <summary>Saves from before 27 December 2026 still hold the friend's old name.</summary>
+        static string Renamed(string s) => System.Text.RegularExpressions.Regex.Replace(s, @"\bNico\b", "Nick");
+
         void Load()
         {
             Blank(); string n = PlayerPrefs.GetString(P + "Talk", ""); foreach (var s in PlayerPrefs.GetString(P + "Signals", "").Split(',')) if (s != "") signals.Add(s);
-            foreach (var l in PlayerPrefs.GetString(P + "Log", "").Split('\n')) if (l.Length > 1) log.Add(new Line { mine = l[0] == '>', text = l.Substring(1), at = -99f });
+            foreach (var l in PlayerPrefs.GetString(P + "Log", "").Split('\n')) if (l.Length > 1) log.Add(new Line { mine = l[0] == '>', text = Renamed(l.Substring(1)), at = -99f });
             var t = n == "" ? null : Settings.Find(n); if (!t) return; script = MessageScript.Read(t.text); scriptName = n; step = Mathf.Clamp(PlayerPrefs.GetInt(P + "Step", 0), 0, script.steps.Count);
             Unread = PlayerPrefs.GetInt(P + "Unread", 0); if (Unread > 0) { Ringing = true; ringClock = 3f; Calls = 3; }
         }

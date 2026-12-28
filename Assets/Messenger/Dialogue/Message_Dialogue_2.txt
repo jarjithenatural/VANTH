@@ -1,0 +1,19 @@
+# Messages 2: Nick and Noah, in the hall of the Office of Public Health (level B1). Drafts of 27 December 2026: the owner has not approved the words yet.
+# The first answer of each three is the intended line. Format: see Message_Dialogue_1.txt.
+
+< are you up yet
+> the lift stopped. its dark here | not yet. it stopped by itself | no. im somewhere else
+
+wait 5.0
+< what does it say on the wall
+> office of public health | public health. b1 | an office. nobody is here
+
+wait 6.5
+< thats the facility
+wait 2.6
+< its in there. it has to be somewhere cold
+> ok. looking for it | how do you know | then i get it now
+
+wait 5.0
+< be quick. i keep the line open
+signal nick.facility

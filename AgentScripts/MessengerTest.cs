@@ -54,7 +54,7 @@ public static class MessengerTest
         await Tap(Key.E); await Secs(0.1f); Say(bag.SlotOf("messenger") == 1 && bag.Selected == 1 && !t.gameObject.activeSelf && !m.Ringing, "E takes it: slot 1 (key 2), chosen, gone from the desk, the ringing stops"); await Secs(0.12f); Say(!m.RingSource.isPlaying, "and is really silent");
         await Until(() => Hand && Hand.Open, 2f); await Secs(0.7f); await Shot("03_first_look"); Say(Hand && Hand.Open && m.Reading && m.Unread == 0, "it comes up to the eye by itself the first time"); Say(!ir.enabled && !Object.FindAnyObjectByType<PlayerInputReader>().scrollWheelJumps, "while reading, clicks and wheel belong to the device");
         // the talk, compared with the owner's file
-        var md = File.ReadAllLines("Player Research/FOR MAIN AGENT - Message dialogue/MESSAGE_DIALOGUE_1.md").Select(l => Regex.Match(l, @"^\*\*(NICO|NOAH):\*\* (.+?)\s*$")).Where(x => x.Success).Select(x => (x.Groups[1].Value == "NOAH" ? ">" : "<") + x.Groups[2].Value).ToList();
+        var md = File.ReadAllLines("Player Research/FOR MAIN AGENT - Message dialogue/MESSAGE_DIALOGUE_1.md").Select(l => Regex.Match(l, @"^\*\*(NICK|NOAH):\*\* (.+?)\s*$")).Where(x => x.Success).Select(x => (x.Groups[1].Value == "NOAH" ? ">" : "<") + x.Groups[2].Value).ToList();
         int asked = 0; string signal = null; void On(string s) { signal = s + " after \"" + m.Log.Last().text + "\""; } Messenger.Signalled += On; float began = Time.time;
         while (!m.Finished)
         {

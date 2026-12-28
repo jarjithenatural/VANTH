@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Vanth.Carry.ItemCatalog
   items:
   - {fileID: 11400000, guid: a503cabd741841b4ca0a9d30b0b9b2f4, type: 2}
+  - {fileID: 11400000, guid: 6caedc703c1970343879cfbb3d2c112c, type: 2}
+  - {fileID: 11400000, guid: 57ff09218e3482646bee7e9cb46cd24d, type: 2}

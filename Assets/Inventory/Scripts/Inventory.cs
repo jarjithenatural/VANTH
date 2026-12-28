@@ -42,8 +42,8 @@ namespace Vanth.Carry
         readonly ItemDefinition[] slots = new ItemDefinition[Slots]; readonly HeldItem[] made = new HeldItem[Slots];
         AmberHeld amber; bool amberOff; float look; Vector3 lightAt;
 
-        /// <summary>Only the real game is kept. The station played on its own (its preview player) begins anew every time.</summary>
-        public static bool Keep => GameFlow.Instance != null && SceneManager.GetSceneAt(0).name != Vanth.PostArtifact.StationRoot.SceneName;
+        /// <summary>Only the real game is kept. The station or the district played on its own (their preview players) begins anew every time.</summary>
+        public static bool Keep => GameFlow.Instance != null && SceneManager.GetSceneAt(0).name != Vanth.PostArtifact.StationRoot.SceneName && !Vanth.District.DistrictStage.Preview && !Vanth.Health.HealthStage.Preview;
         /// <summary>The player can act: not in a menu, not in a cut, not led by something else.</summary>
         public static bool Playing => GameFlow.Instance == null || GameFlow.Instance.Current == GameFlow.State.Playing;
 

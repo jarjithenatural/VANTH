@@ -1,13 +1,13 @@
-# Messages 1: Nico and Noah.
-# The words are final (Player Research/FOR MAIN AGENT - Message dialogue/MESSAGE_DIALOGUE_1.md, 26 December 2026). Small letters and missing commas are intended.
+# Messages 1: Nick and Noah.
+# The words are final (Player Research/FOR MAIN AGENT - Message dialogue/MESSAGE_DIALOGUE_1.md, 26 December 2026). Small letters and missing commas are intended. The friend was called Nico until 27 December 2026; the signal name below keeps the old spelling because saves know it.
 #
 #   < a message that comes in
 #   > the three answers, divided by |      The first one is always the approved line. The other two are Noah's own lines from the older drafts of the same talk.
 #   wait 2.5            seconds until the next message
 #   signal some.name    tells the rest of the game that the story has reached this point (kept in the save)
 
-< Noah? its Nico
-> Nico? | who is this | hello?
+< Noah? its Nick
+> Nick? | who is this | hello?
 
 wait 3.2
 < i thought you were dead man
@@ -17,7 +17,7 @@ wait 5.5
 < you were taking the vaccine to the hospital. you never got there
 wait 3.4
 < people are still sick. they still need it
-> where are you | where the hell are you | Nico?? where are you
+> where are you | where the hell are you | Nick?? where are you
 
 wait 7.5
 < at the hospital. i cant leave

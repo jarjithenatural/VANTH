@@ -1,0 +1,481 @@
+fileFormatVersion: 2
+guid: 21f5701692b76d6468816a1c2e7ec0b6
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_bed
+    second: {fileID: 2100000, guid: 119c35c922d42ef4a8e7023e96c3d9dc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_binder
+    second: {fileID: 2100000, guid: ea0d1534932371049a1b288273ffbb7f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_black
+    second: {fileID: 2100000, guid: 37d8b58b0c0a5e149bddcbf698916df7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_blanket
+    second: {fileID: 2100000, guid: 9dab44cd04cfedc408c2af09c02aeb94, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_bookb
+    second: {fileID: 2100000, guid: 5cb66cab9c50cdd4c9e4c404fa1c5a21, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_bookg
+    second: {fileID: 2100000, guid: 16e1e848220d67b4383ce80340657e24, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_bookk
+    second: {fileID: 2100000, guid: 21b051f838c5e6f49b0cdad585c11bb4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_bookr
+    second: {fileID: 2100000, guid: f757d2572485c25478db3311337c393d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_brass
+    second: {fileID: 2100000, guid: baa10052c05cc1c4d85693d1ca067f8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_brickb
+    second: {fileID: 2100000, guid: 2f7d7ffd9a21b09428864d8a7a7c4a3f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_bronze
+    second: {fileID: 2100000, guid: 17eb19277243bef4f8b0c478033b4611, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_bulb
+    second: {fileID: 2100000, guid: bc37022e306bdcc4ab461fc4b6e24bd7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_card
+    second: {fileID: 2100000, guid: 2a5f740ee3eb2604caf4a41b25d06bb6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_casew
+    second: {fileID: 2100000, guid: 99f9466dbf87bc3429810c4ea50819cd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_ceilb
+    second: {fileID: 2100000, guid: 77aa9a8842733fc4589207899ba09063, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_copper
+    second: {fileID: 2100000, guid: 36a2abeb821b06b499868c4a7e4263d5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_door
+    second: {fileID: 2100000, guid: ac31ded04497e48429a559ba7998a017, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_duct
+    second: {fileID: 2100000, guid: 8c468ce7c7494484587fa0c4e1cfd288, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_ductp
+    second: {fileID: 2100000, guid: 7bef3355ccfacaf4ebb2114be352558f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_enamel
+    second: {fileID: 2100000, guid: a97204b429824fb4dbe29d9533a10ce4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_exit
+    second: {fileID: 2100000, guid: d6e957c29e4dce9438b9fbf643b219a4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_fabric
+    second: {fileID: 2100000, guid: da381426aeb579147b963838883fa176, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_fanb
+    second: {fileID: 2100000, guid: 8d8a5aadd8e7c8542b527709974f5124, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_fang
+    second: {fileID: 2100000, guid: fb9f7d3d0b441d142b0abcdfa33f7af6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_fanx
+    second: {fileID: 2100000, guid: a2ea3c687a893234a963933090797f5e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_felt
+    second: {fileID: 2100000, guid: d2c1daddd85106c42aa2afba8f82da3a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_frame
+    second: {fileID: 2100000, guid: 155168e1d4bc00748b15ab7dc14de1eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_galv
+    second: {fileID: 2100000, guid: ea18609a2b27c1b4ab33fc73a176bc45, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_gate
+    second: {fileID: 2100000, guid: 5ea7554a6022fb545bdcf3077e5b6321, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_glass
+    second: {fileID: 2100000, guid: 7e22d4242b483e542a28cff56d93628d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_glassb
+    second: {fileID: 2100000, guid: b4b6a1b76ada9c545b2359795fc0f710, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_glassg
+    second: {fileID: 2100000, guid: f52d0cbe98d12364693d95a89fcb08c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_grey
+    second: {fileID: 2100000, guid: b225cbfd647e2b948a233877f4eab7f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_grip
+    second: {fileID: 2100000, guid: 85cede857e996be469e7764d3a778ec8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_leather
+    second: {fileID: 2100000, guid: 55c74b41358bbdd499391473973db5cb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_leatherg
+    second: {fileID: 2100000, guid: 5c305abeb8d4524409a5fca7929028a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_lens_r
+    second: {fileID: 2100000, guid: 1af08b5a6970c0b4eaed7531b28b8038, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_mach
+    second: {fileID: 2100000, guid: 270894049eeae204692ad54415df8a8b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_mach2
+    second: {fileID: 2100000, guid: ada526f5386403645b671194ffbb7aef, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_opal
+    second: {fileID: 2100000, guid: f70a615886001bf4ea34813879e6fcf9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_panel
+    second: {fileID: 2100000, guid: 9d4e451a382491346bcd6baebe966bb6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_paperb
+    second: {fileID: 2100000, guid: e52830f45b48a2e41a78c19a394ce199, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_papers
+    second: {fileID: 2100000, guid: 890fbb7ba1554794ebd9dc37c4d4e9cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_pipeA
+    second: {fileID: 2100000, guid: 640c073aa626ad146af2b2a3ffb8bd1d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_pipeB
+    second: {fileID: 2100000, guid: afffb709ae778234db2511f44f244941, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_pipeC
+    second: {fileID: 2100000, guid: 5b40bf94e3995e6438ff8da726c60be7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_pipeD
+    second: {fileID: 2100000, guid: 35ccab633f6dbb44cb18d1dffc1d3f16, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_pipeE
+    second: {fileID: 2100000, guid: 9477c377ad6657948a2956b9b65fc6e3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_pipeF
+    second: {fileID: 2100000, guid: 5431b1c10cf45304883c26ddf0f6ba70, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_plastb
+    second: {fileID: 2100000, guid: 60b10b96ed7e76542a86ec5ed24b60db, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_rack
+    second: {fileID: 2100000, guid: bd64787c5900fef47819ddb45456e800, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_ringB
+    second: {fileID: 2100000, guid: 563ba601bf382784390051e69064ca00, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_ringC
+    second: {fileID: 2100000, guid: efbc865851e927d4198d9a064a18a86c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_ringD
+    second: {fileID: 2100000, guid: d8b36d9f265b0fe4e9bc6c2647fb0f83, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_ringE
+    second: {fileID: 2100000, guid: 2c1ee47d203ac404ca65980a1f011e4e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_ringF
+    second: {fileID: 2100000, guid: 36eda3e38bf09ea479adbe698d5638fc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_rubber
+    second: {fileID: 2100000, guid: 46a864af808fc1148829d7afe9fce4ff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_shut
+    second: {fileID: 2100000, guid: d806b10c4240d4940a12c844ed267b44, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_sign
+    second: {fileID: 2100000, guid: df94301ccc0f61748b4d72107b05d05d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_signal
+    second: {fileID: 2100000, guid: a2944d89f740d3242af44b6557c79a91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_slab
+    second: {fileID: 2100000, guid: 119c35af140bb9c48b45f3747b1d0c76, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_steel
+    second: {fileID: 2100000, guid: 689664f4d4701d24cbc06cb12678845d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_steelw
+    second: {fileID: 2100000, guid: 8fa5445f4bfceca448bb20e501b53f48, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_strip
+    second: {fileID: 2100000, guid: dc54528c7be1f584fbdb2374b61b8561, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_tilew
+    second: {fileID: 2100000, guid: 3c7719daf539fe84cae847c5625b73ac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_tube
+    second: {fileID: 2100000, guid: e264276b9f36778448da236bea59bdd5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_valve
+    second: {fileID: 2100000, guid: 48d3eb5591d46da46806ec607296645a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_void
+    second: {fileID: 2100000, guid: d77057cafc6bbdc4fbb616c58e7ae876, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_wheel
+    second: {fileID: 2100000, guid: 81109f0843b93d04d9801696c37a2a9e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_white
+    second: {fileID: 2100000, guid: b416fff0bae04904799648a28bf33ded, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_wood
+    second: {fileID: 2100000, guid: e797cb7c564d5dc409baf61e00cc7709, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_woodd
+    second: {fileID: 2100000, guid: 69036c9f33a764f43b763c236bc8672f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hea_yellow
+    second: {fileID: 2100000, guid: 751a1f04c74e4e64689693a1a2a830d6, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 1
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 0
+    importBlendShapes: 0
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 0
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
