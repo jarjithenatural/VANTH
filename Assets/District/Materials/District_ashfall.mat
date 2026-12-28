@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: District_ashfall
+  m_Shader: {fileID: 4800000, guid: 70831befd56155545b9d345236b9f826, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Box: 22
+    - _Size: 0.0055
+    m_Colors:
+    - _Drift: {r: 0.35, g: -0.22, b: 0.12, a: 0}
+    - _In0: {r: 93.899994, g: 235.40001, b: 107.2, a: 319.4}
+    - _In1: {r: 19.700005, g: 210.40001, b: 32.400005, a: 226.40001}
+    - _In2: {r: 17.7, g: 273.4, b: 24.200005, a: 315.4}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
