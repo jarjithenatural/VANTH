@@ -21,8 +21,20 @@ EditorBuildSettings:
     path: Assets/Scenes/Citadel/Memory_Station.unity
     guid: 92f339e6601689f428501cc699e58a2d
   - enabled: 1
+    path: Assets/Scenes/Citadel/Health_Office.unity
+    guid: 312dcd4b65ddc01419f761d3a179648d
+  - enabled: 0
+    path: Assets/Scenes/Citadel/Residential_District.unity
+    guid: b4f03f9f403cdec44a5c994c4d1109da
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/Scenes/Facility/Facility_Plant.unity
+    guid: c772529472274c64299561b28cfc17a2
+  - enabled: 1
+    path: Assets/Scenes/Facility/Facility_Laboratories.unity
+    guid: dd64b632493cb9440811c6d01dc7039e
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
